@@ -1,0 +1,703 @@
+# TravelLake — Project TODO
+
+> A travel-data pipeline: ingest sights, destination guides, country facts, weather and holidays from public APIs
+> into a data lake, clean and unify them, and serve a star-schema warehouse.
+> Goal: a data engineering portfolio project with a reproducible, tested, documented pipeline.
+
+**Last updated:** 2026-12-21
+**Legend:** `[ ]` to do · `[~]` in progress · `[x]` done · `[!]` blocked
+**Priority:** 🔴 vital (the project doesn't work without it) · 🟠 important · 🟢 secondary / bonus
+
+---
+
+## 0. How to use this file
+
+- Work **top to bottom**. Phases 0–5 are the vital core; everything after builds on them.
+- Each task has an ID (e.g. `2.3`). Use it in commit messages: `feat(2.3): raw writer with content hash`.
+- A task is only done when its **Done when** line is true. Tick the box and add the date.
+- If a decision changes, update the **Decisions** table (section 2) and note why in the **Changelog** (section 12).
+
+---
+
+## 1. Project diagrams
+
+### 1.1 Architecture (data flow)
+
+```mermaid
+flowchart LR
+    subgraph SRC["Sources (public APIs)"]
+        OSM["OpenStreetMap\nOverpass + Nominatim\n(no key)"]
+        WV["Wikivoyage / Wikipedia\nREST (no key)"]
+        OTM["OpenTripMap\n(free key)"]
+        RC["REST Countries v5\n(free key)"]
+        OM["Open-Meteo\n(no key)"]
+        OH["OpenHolidays\n(no key)"]
+        MY[("MySQL project\n(optional source)")]
+    end
+
+    subgraph ORCH["Orchestration: Airflow"]
+        direction TB
+        T1["Extract tasks"] --> T2["Bronze to Silver"] --> T3["Silver to Gold"] --> T4["Tests / quality"]
+    end
+
+    subgraph LAKE["Data lake: MinIO (S3-compatible)"]
+        BR["BRONZE\nraw JSON, unchanged\npartitioned by source/date"]
+        SI["SILVER\ncleaned Parquet\nunified, deduplicated"]
+    end
+
+    subgraph WH["Warehouse: PostgreSQL"]
+        GO["GOLD\nstar schema\nfacts + dimensions"]
+    end
+
+    subgraph SERVE["Serving"]
+        BI["Dashboard\nMetabase / Streamlit"]
+        API["REST API\n(optional)"]
+        ML["Spark ML\nsimilar places / clusters\n(optional)"]
+    end
+
+    OSM --> T1
+    WV --> T1
+    OTM --> T1
+    RC --> T1
+    OM --> T1
+    OH --> T1
+    MY -.-> T1
+
+    T1 --> BR
+    BR --> T2 --> SI
+    SI --> T3 --> GO
+    GO --> BI
+    GO --> API
+    SI --> ML --> GO
+    T4 -.checks.-> SI
+    T4 -.checks.-> GO
+```
+
+### 1.2 Target data model (gold layer, star schema)
+
+```mermaid
+erDiagram
+    DIM_COUNTRY ||--o{ DIM_CITY : contains
+    DIM_CITY ||--o{ FACT_ATTRACTION : has
+    DIM_CATEGORY ||--o{ FACT_ATTRACTION : classifies
+    DIM_SOURCE ||--o{ FACT_ATTRACTION : "came from"
+    DIM_DATE ||--o{ FACT_WEATHER_MONTHLY : "measured in"
+    DIM_CITY ||--o{ FACT_WEATHER_MONTHLY : has
+    DIM_COUNTRY ||--o{ FACT_HOLIDAY : has
+    DIM_DATE ||--o{ FACT_HOLIDAY : "falls on"
+
+    DIM_COUNTRY {
+        int country_key PK
+        string iso2
+        string iso3
+        string name
+        string region
+        string wikidata_qid
+        date valid_from
+        date valid_to
+        bool is_current
+    }
+    DIM_CITY {
+        int city_key PK
+        int country_key FK
+        string name
+        float lat
+        float lon
+        string wikidata_qid
+        string image_url
+        string image_license
+    }
+    DIM_CATEGORY {
+        int category_key PK
+        string name
+        string parent_name
+    }
+    DIM_SOURCE {
+        int source_key PK
+        string name
+        string license
+        string base_url
+    }
+    DIM_DATE {
+        int date_key PK
+        date full_date
+        int year
+        int month
+    }
+    FACT_ATTRACTION {
+        bigint attraction_key PK
+        int city_key FK
+        int category_key FK
+        int source_key FK
+        string name
+        float lat
+        float lon
+        string wikidata_qid
+        float popularity_score
+        string description
+        string image_url
+        timestamp loaded_at
+    }
+    FACT_WEATHER_MONTHLY {
+        int city_key FK
+        int date_key FK
+        float avg_temp_c
+        float total_precip_mm
+    }
+    FACT_HOLIDAY {
+        int country_key FK
+        int date_key FK
+        string holiday_name
+        string type
+    }
+```
+
+### 1.3 Roadmap (phase dependencies)
+
+```mermaid
+flowchart TD
+    P0["Phase 0\nFoundation 🔴"] --> P1["Phase 1\nAPI exploration 🔴"]
+    P1 --> P2["Phase 2\nBronze ingestion 🔴"]
+    P2 --> P3["Phase 3\nSilver cleaning 🔴"]
+    P3 --> P4["Phase 4\nGold warehouse 🔴"]
+    P4 --> P5["Phase 5\nOrchestration 🔴"]
+    P5 --> P6["Phase 6\nData quality 🟠"]
+    P5 --> P7["Phase 7\nCI/CD + reproducibility 🟠"]
+    P6 --> P8["Phase 8\nDocs + portfolio 🟠"]
+    P7 --> P8
+    P4 --> S1["Secondary: images 🟢"]
+    P4 --> S2["Secondary: Spark ML 🟢"]
+    P4 --> S3["Secondary: dashboard + API 🟢"]
+    P2 --> S4["Secondary: MySQL as source 🟢"]
+    P8 --> S5["Secondary: scale tests, cloud, streaming 🟢"]
+```
+
+### 1.4 Folder structure (target)
+
+```text
+TravelLake/
+├── README.md
+├── TODO.md
+├── docker-compose.yml
+├── Makefile
+├── .env.example            # placeholders only, never real keys
+├── .gitignore
+├── pyproject.toml
+├── docs/
+│   ├── architecture.md
+│   ├── sources.md          # profile of each API (fields, limits, licence)
+│   ├── data_dictionary.md
+│   └── decisions/          # short ADRs: why MinIO, why Postgres, ...
+├── postman/                # exported collection + environment (no keys)
+├── samples/                # one real response per API (fixtures)
+├── seeds/
+│   └── cities.csv          # the countries/cities in scope
+├── ingestion/
+│   ├── base.py             # connector interface
+│   ├── http_client.py      # retries, rate limit, user-agent
+│   ├── storage.py          # raw writer (bronze)
+│   └── connectors/
+│       ├── osm.py
+│       ├── wikivoyage.py
+│       ├── opentripmap.py
+│       ├── rest_countries.py
+│       ├── open_meteo.py
+│       └── open_holidays.py
+├── transform/
+│   ├── silver/             # PySpark jobs: bronze -> silver
+│   └── gold/               # SQL / dbt: silver -> gold
+├── warehouse/
+│   ├── ddl/                # CREATE TABLE scripts
+│   └── dbt/                # models, tests, docs
+├── orchestration/
+│   └── dags/               # Airflow DAGs
+├── quality/                # Great Expectations / custom checks
+├── tests/
+│   ├── unit/
+│   └── integration/
+└── .github/workflows/      # CI
+```
+
+---
+
+## 2. Decisions so far
+
+| Topic                   | Decision                                                                   | Why                                                       | Status            |
+| ----------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------- | ----------------- |
+| Raw layer               | Files (JSON) in MinIO, partitioned by source and date                      | Mirrors S3/GCS, keeps exact API responses, reprocessable  | Agreed            |
+| Clean layer             | Parquet in MinIO                                                           | Columnar, compressed, Spark-native                        | Agreed            |
+| Gold layer              | PostgreSQL (alt: MySQL, DuckDB)                                            | Strong dimensional modelling, JSONB, PostGIS, dbt support | Agreed (can swap) |
+| Orchestration           | Apache Airflow                                                             | Most requested scheduler in job postings                  | Proposed          |
+| Transform               | PySpark (silver), dbt (gold)                                               | Matches typical DE stacks                                 | Proposed          |
+| Join key across sources | Wikidata QID, plus ISO alpha-2 for countries, plus coordinates as fallback | Needed for entity resolution                              | Proposed          |
+| Images                  | Store URL + licence + author, do not copy files                            | Avoids redistribution/licence issues                      | Proposed          |
+| Project name            | **TravelLake** (alt: Atlas)                                                | Descriptive for recruiters                                | Open              |
+
+---
+
+## 3. PHASE 0 — Foundation 🔴
+
+> Nothing else can start until this is done. Goal: a clean repo you can run with one command.
+
+### 0.1 🔴 Create the repository and name it
+
+- [ ] Create a GitHub repo (`travellake` or your chosen name). Initialise with a README stub and a licence (MIT is a safe default).
+- [ ] Clone it locally and create the folder structure from section 1.4 (empty folders need a `.gitkeep`).
+- **Why:** a clear structure is the first thing a recruiter sees.
+- **Done when:** the repo exists, the structure is pushed, and the README has the project name and a one-line description.
+
+### 0.2 🔴 Git hygiene and secrets handling
+
+- [ ] Add a `.gitignore` covering `.env`, `data/`, `__pycache__/`, `.venv/`, Docker volumes, IDE files.
+- [ ] Create `.env.example` with placeholders: `RESTCOUNTRIES_API_KEY=`, `OPENTRIPMAP_API_KEY=`, `POSTGRES_USER=`, `POSTGRES_PASSWORD=`, `MINIO_ROOT_USER=`, `MINIO_ROOT_PASSWORD=`.
+- [ ] Copy it to `.env` locally and fill in real values. **Never commit `.env`.**
+- [ ] Optional: add a pre-commit hook (e.g. `gitleaks`) that blocks commits containing secrets.
+- **Why:** a leaked key in git history is a red flag for reviewers, and hard to undo.
+- **Done when:** `git status` never shows `.env`, and `.env.example` is committed.
+
+### 0.3 🔴 Create accounts and get API keys
+
+- [ ] **REST Countries v5**: sign up at restcountries.com and generate a key. (v1–v4 are deprecated and return `countries.version_deprecated`.)
+- [ ] **OpenTripMap**: register at dev.opentripmap.com and get a key.
+- [ ] Put both keys in `.env`.
+- [ ] Skip anything that asks for a credit card, and note it here if so.
+- **Why:** these are the only two keyed sources; the rest need no key (verify in Postman, see 1.1).
+- **Done when:** both keys work in a Postman request (a `200` response, not `401`/`403`).
+
+### 0.4 🔴 Python environment
+
+- [ ] Pick Python 3.11 or 3.12. Create a virtual environment (`uv`, `poetry` or `venv`).
+- [ ] Create `pyproject.toml` with dependencies: `requests` or `httpx`, `tenacity` (retries), `pydantic`, `pandas` or `polars`, `pyarrow`, `boto3` (MinIO client), `pytest`, `python-dotenv`.
+- [ ] Add dev tools: `ruff` (lint + format), `mypy` (optional), `pre-commit`.
+- **Done when:** `make install` (or the equivalent) builds the environment from scratch.
+
+### 0.5 🔴 Docker Compose skeleton
+
+- [ ] Write `docker-compose.yml` with **MinIO** and **PostgreSQL** first (Airflow and Spark are added in later phases).
+- [ ] MinIO: ports 9000 (API) and 9001 (console), credentials from `.env`, a named volume. Add an init step that creates the buckets `bronze` and `silver`.
+- [ ] PostgreSQL: port 5432, credentials from `.env`, a named volume, and an init script that creates schemas `staging` and `warehouse`.
+- [ ] Add healthchecks for both services.
+- **Done when:** `docker compose up -d` starts both; you can open the MinIO console and connect to Postgres with a client (DBeaver / psql).
+
+### 0.6 🔴 Define the project scope
+
+- [ ] Choose the initial list: **~10 countries and ~50 cities** (mix regions, include Greece). Put it in `seeds/cities.csv` with columns `city, country_iso2, lat, lon, wikidata_qid` (fill QIDs later if unknown).
+- [ ] Write 3–5 **business questions** the warehouse should answer, e.g.
+    1. Which attractions are most popular per city and category?
+    2. What is the best month to visit a city (weather, plus holidays)?
+    3. Which cities have the most museums per capita (or per km²)?
+    4. Which attractions are similar to a given one?
+- **Why:** scope keeps the project finishable and tells you which fields you need.
+- **Done when:** the seed file and the question list are in the repo (`docs/scope.md`).
+
+### 0.7 🟠 Makefile with common commands
+
+- [ ] Targets: `install`, `up`, `down`, `lint`, `test`, `ingest`, `clean`.
+- **Done when:** a newcomer can run the project from the README using only `make` commands.
+
+---
+
+## 4. PHASE 1 — API exploration 🔴
+
+> Goal: know exactly what each API returns _before_ writing connectors.
+
+### 1.1 🔴 Build a Postman collection per source
+
+- [ ] Create a collection **TravelLake** with environment variables: `{{restcountries_key}}`, `{{opentripmap_key}}`, base URLs per source.
+- [ ] Add at least these requests (verify each URL against the live docs, since APIs change):
+    - **REST Countries v5** (key required): `https://api.restcountries.com/countries/v5/codes.alpha_2/GR?pretty=1` with a Bearer token. Also test list-all with `limit` and `offset`, and `response_fields`.
+    - **Open-Meteo**: forecast and the historical archive endpoint (latitude, longitude, dates, daily variables).
+    - **Nominatim**: `search?q=Athens,Greece&format=json`. Set a `User-Agent` header with your project name and email. Max about 1 request/second.
+    - **Overpass**: `POST https://overpass-api.de/api/interpreter` with a `tourism=attraction` query for one city. Keep a small `out` limit while testing.
+    - **Wikivoyage / Wikipedia**: `page/summary/{title}` and the full-extract endpoint.
+    - **OpenHolidays**: `Countries` and `PublicHolidays` for one country and year.
+    - **OpenTripMap** (key required): places by radius around a city, then place detail by `xid`.
+- **Done when:** every request returns `200` with real data, and you can explain each one.
+
+### 1.2 🔴 Save sample responses
+
+- [ ] Save one real response per endpoint in `samples/` (e.g. `samples/osm_athens_attractions.json`).
+- [ ] Remove anything sensitive (keys never appear in bodies, but check).
+- **Why:** they become test fixtures and README material.
+- **Done when:** `samples/` has one file per endpoint used.
+
+### 1.3 🔴 Profile every source
+
+- [ ] For each source fill a section in `docs/sources.md`: purpose, auth, base URL and version, rate limits, pagination, key fields, **unique identifiers**, nullable fields, languages, update frequency, **licence and attribution requirement**.
+- [ ] Note surprises (e.g. REST Countries free plan: `limit` max 100, 429 above 20 requests per 10 seconds, some premium fields return 403).
+- **Done when:** all sources are documented and you know what you can and can't rely on.
+
+### 1.4 🔴 Decide join keys and the unified entities
+
+- [ ] List the entities: **Country**, **City**, **Attraction**, **Category**, **WeatherMonthly**, **Holiday**.
+- [ ] For each entity decide the canonical key: Country = ISO alpha-2; City = Wikidata QID (fallback: name + country + coordinates); Attraction = Wikidata QID when present, otherwise the OSM id or the OpenTripMap `xid`.
+- [ ] Check how often attractions actually have a Wikidata QID in your sample data. This decides how hard the matching in Phase 3 is.
+- **Done when:** `docs/data_dictionary.md` has the entity list, the keys, and a source-to-field mapping table.
+
+### 1.5 🟠 Check image availability
+
+- [ ] In your samples, note which sources return images or image links (Wikipedia thumbnail, OpenTripMap preview, OSM `image` / `wikimedia_commons` tags) and under which licences.
+- **Done when:** `docs/sources.md` has an "images" paragraph per source (details in Secondary task S1).
+
+---
+
+## 5. PHASE 2 — Bronze ingestion (raw layer) 🔴
+
+> Goal: reliably copy API responses into MinIO, unchanged, with metadata.
+
+### 2.1 🔴 Connector interface
+
+- [ ] In `ingestion/base.py` define an abstract `Connector` with: `name`, `fetch(params) -> iterable of raw responses`, and `partition_key()`.
+- [ ] Every connector returns raw payloads plus request metadata; no cleaning here.
+- **Why:** new sources can be added without touching the rest (an extensibility story for the README).
+- **Done when:** one dummy connector passes through the interface in a unit test.
+
+### 2.2 🔴 Robust HTTP client
+
+- [ ] One shared client with: timeouts, **retries with exponential backoff** (on 429/5xx), a **rate limiter** per source, a proper `User-Agent`, and API-key injection from environment variables.
+- [ ] Log request URL (without keys), status, duration, and retry count.
+- [ ] Fail loudly on unexpected statuses. Treat `success: false` bodies as errors too (this is what the REST Countries deprecation looked like).
+- **Done when:** unit tests simulate 429, 500 and timeouts, and the client behaves correctly.
+
+### 2.3 🔴 Raw writer (bronze storage)
+
+- [ ] Path convention: `bronze/source=<name>/entity=<type>/ingest_date=YYYY-MM-DD/<request-id>.json`.
+- [ ] Write an **envelope**: `{ source, endpoint, request_params, fetched_at, http_status, api_version, content_sha256, payload }`.
+- [ ] Never overwrite an existing file; a new run creates new files.
+- **Why:** immutability allows reprocessing without re-calling rate-limited APIs.
+- **Done when:** running a connector twice produces two distinct partitions and nothing is overwritten.
+
+### 2.4 🔴 Connectors (one at a time, in this order)
+
+Do them in order of value and simplicity; finish each (including a unit test using a file from `samples/`) before the next.
+
+- [ ] **2.4.1 Open-Meteo** (simple, no key): monthly history for each city in the seed file.
+- [ ] **2.4.2 REST Countries v5** (key): all countries via pagination (`limit=100`, step `offset`); log the monthly quota issue if you hit `403`.
+- [ ] **2.4.3 OpenHolidays**: public holidays per country per year.
+- [ ] **2.4.4 Nominatim** (geocoding): resolve seed cities to coordinates and OSM ids, _with caching_, 1 request/second.
+- [ ] **2.4.5 Overpass** (attractions): one query per city (bounding box or area); respect the timeout and usage policy.
+- [ ] **2.4.6 Wikivoyage / Wikipedia**: summary, thumbnail and extract per city and per attraction with a QID or title.
+- [ ] **2.4.7 OpenTripMap** (key): attractions near each city, plus detail for the top N.
+- **Done when:** each connector writes valid bronze files for all seed cities and has at least one test.
+
+### 2.5 🔴 Incremental loading and idempotency
+
+- [ ] Decide per source: **full refresh** (small, static: countries, holidays) or **incremental** (attractions: re-fetch only when stale or new).
+- [ ] Add a small state table or JSON (`_state/<source>.json`) with the last successful run and a per-record hash.
+- [ ] Re-running the same day must not duplicate or break anything.
+- **Done when:** running ingestion twice gives the same silver result, and a changed record is detected by its hash.
+
+### 2.6 🟠 Connector tests
+
+- [ ] Unit tests use saved fixtures (no live network). Add one _optional_ marked integration test per connector that hits the real API (skipped in CI).
+- **Done when:** `make test` passes offline.
+
+---
+
+## 6. PHASE 3 — Silver (cleaning and unification) 🔴
+
+> Goal: turn messy per-source JSON into typed, deduplicated, unified Parquet.
+
+### 3.1 🔴 Set up PySpark (or start with pandas/polars, then port)
+
+- [ ] Add a Spark service to Docker Compose (or run locally), configured with S3A access to MinIO (endpoint, credentials, path-style access).
+- [ ] Prove it with a trivial job: read one bronze file, write one Parquet file to `silver`.
+- **Tip:** if Spark setup blocks you, prototype transforms in pandas first and port later. Don't stall the project on infrastructure.
+- **Done when:** a Spark job reads from and writes to MinIO.
+
+### 3.2 🔴 Flatten each source into a typed table
+
+- [ ] Per source, write a job: parse JSON, **flatten nested fields**, select needed columns, cast types, parse dates, keep `source`, `source_record_id`, `fetched_at`.
+- Target tables: `silver.countries`, `silver.cities`, `silver.attractions_osm`, `silver.attractions_otm`, `silver.guides_wikivoyage`, `silver.weather_monthly`, `silver.holidays`.
+- [ ] Write as Parquet **partitioned** (e.g. by `source` / `country_iso2`).
+- **Done when:** every silver table exists, has an explicit schema, and loads in a notebook for inspection.
+
+### 3.3 🔴 Standardise
+
+- [ ] Country codes to ISO alpha-2 (and alpha-3), consistent names (trim, Unicode normalise).
+- [ ] Coordinates as `double` lat/lon within valid ranges; decide a single CRS (WGS84).
+- [ ] Categories mapped to a **small common taxonomy** (e.g. museum, historic site, nature, religious, viewpoint, other) with a mapping table kept in `seeds/category_mapping.csv`.
+- [ ] Languages and text: pick a primary language (English), keep the original name in a separate column.
+- **Done when:** a mapping table covers every source category, and unmapped ones land in `other` with a warning count.
+
+### 3.4 🔴 Entity resolution (the hard part)
+
+- [ ] Rule 1: match on Wikidata QID when both sides have one.
+- [ ] Rule 2: otherwise match on **normalised name + distance** (e.g. same name within 150 m, or fuzzy name similarity above a threshold and within 300 m).
+- [ ] Store the match method and a confidence score per link in `silver.attraction_links`.
+- [ ] Review a random sample of 50 matches by hand; record precision and the false-positive cases in `docs/entity_resolution.md`.
+- **Why:** this is the best "real data engineering" talking point in the project.
+- **Done when:** the same real-world attraction from OSM and OpenTripMap produces **one** unified record, with measured match quality.
+
+### 3.5 🔴 Deduplication and survivorship
+
+- [ ] Within a source, deduplicate by `source_record_id` keeping the latest `fetched_at`.
+- [ ] Across sources, define **survivorship rules** per field (e.g. name from Wikidata, coordinates from OSM, description from Wikivoyage, popularity from OpenTripMap).
+- **Done when:** `silver.attractions` has one row per unified attraction, with the lineage of each field documented.
+
+### 3.6 🟠 Data contracts and quarantine
+
+- [ ] Define the expected schema per silver table (pydantic models or a Spark schema).
+- [ ] Rows failing validation (null coordinates, invalid country, out-of-range values) go to `silver_rejects/` with a reason code instead of being silently dropped.
+- **Done when:** a deliberately broken sample file ends up in the rejects with the correct reason.
+
+### 3.7 🟠 Transform tests
+
+- [ ] Unit tests for the standardisation and matching functions with small hand-made DataFrames, including edge cases (accents, duplicates, missing QIDs).
+- **Done when:** the tests cover each matching rule.
+
+---
+
+## 7. PHASE 4 — Gold (warehouse) 🔴
+
+> Goal: a PostgreSQL star schema that answers the business questions.
+
+### 4.1 🔴 Write the DDL
+
+- [ ] Create `warehouse/ddl/` scripts for the model in section 1.2: `dim_country`, `dim_city`, `dim_category`, `dim_source`, `dim_date`, `fact_attraction`, `fact_weather_monthly`, `fact_holiday`.
+- [ ] Use surrogate keys for dimensions, keep natural keys (`iso2`, `wikidata_qid`) as unique columns.
+- [ ] Add primary keys, foreign keys and `NOT NULL` where required; add indexes on foreign keys and on `(lat, lon)`.
+- [ ] Document the **grain** of each fact table in `docs/data_dictionary.md` (e.g. `fact_attraction`: one row per unified attraction).
+- **Done when:** the DDL runs on an empty database without errors.
+
+### 4.2 🔴 Load dimensions, then facts
+
+- [ ] Silver Parquet to Postgres via Spark JDBC or a Python loader, into `staging.*` tables first.
+- [ ] Upsert into dimensions with `INSERT ... ON CONFLICT DO UPDATE`.
+- [ ] Load facts with lookups of the surrogate keys; unknown members get a default "Unknown" dimension row instead of null FKs.
+- [ ] Make every load **idempotent** (re-run safe).
+- **Done when:** running the load twice leaves identical row counts.
+
+### 4.3 🟠 Slowly changing dimension (SCD Type 2)
+
+- [ ] Apply SCD2 to `dim_country` (or `dim_city`): when a tracked attribute changes, close the old row (`valid_to`, `is_current = false`) and insert a new one.
+- [ ] Demonstrate with a simulated change (e.g. edit a sample record) and show both versions in a query.
+- **Done when:** a test proves history is kept after a change.
+
+### 4.4 🟠 dbt for the gold layer
+
+- [ ] Add a dbt project in `warehouse/dbt/` with sources pointing to `staging.*`, models for dims/facts, and **tests**: `unique`, `not_null`, `relationships`, `accepted_values`.
+- [ ] Generate dbt docs (lineage graph) and screenshot it for the README.
+- **Done when:** `dbt build` runs green and the lineage graph renders.
+
+### 4.5 🟠 Marts and analysis views
+
+- [ ] Create views/tables that answer each business question from 0.6 (e.g. `mart_best_month_to_visit`, `mart_top_attractions_per_city`).
+- [ ] Add 5–10 saved SQL queries in `docs/example_queries.sql` with comments.
+- **Done when:** each business question has a working query and a sample result in the docs.
+
+### 4.6 🟢 PostGIS (optional but valuable)
+
+- [ ] Enable PostGIS, add a geometry column to attractions, add a GiST index, and write a "within N km" query.
+- **Done when:** a nearby-attractions query runs with the index (check `EXPLAIN`).
+
+---
+
+## 8. PHASE 5 — Orchestration (Airflow) 🔴
+
+> Goal: one scheduled, observable pipeline instead of scripts run by hand.
+
+### 5.1 🔴 Add Airflow to Docker Compose
+
+- [ ] Use the official image (or the official compose file as a base) with a metadata Postgres (separate DB from the warehouse), webserver, scheduler, and mounted `dags/`, `ingestion/`, `transform/`.
+- [ ] Load secrets via Airflow Connections/Variables or environment variables, not hardcoded.
+- **Done when:** the Airflow UI opens and a "hello" DAG runs.
+
+### 5.2 🔴 Main DAG
+
+- [ ] Structure: `extract_<source>` (parallel) → `bronze_validation` → `silver_transforms` → `entity_resolution` → `load_gold` → `quality_checks` → `notify`.
+- [ ] Configure `retries`, `retry_delay`, `execution_timeout`, `max_active_runs=1`, and a sensible schedule (daily or weekly; weather and attractions change slowly).
+- [ ] Use parameters (`ds`, source lists) so a backfill for a past date works.
+- **Done when:** a full run succeeds end to end and a failed task can be retried from the UI.
+
+### 5.3 🟠 Failure handling and alerts
+
+- [ ] Add `on_failure_callback` that logs (or sends an email or Slack message if you set one up).
+- [ ] Test by breaking a key (set a wrong API key) and confirm the DAG fails visibly, not silently.
+- **Done when:** a deliberate failure produces a clear error in the UI and logs.
+
+### 5.4 🟠 Pipeline run audit table
+
+- [ ] Create `warehouse.pipeline_runs` (run_id, started_at, finished_at, status) and `warehouse.source_load_audit` (run_id, source, rows_read, rows_loaded, rows_rejected).
+- [ ] Write to them from the DAG.
+- **Done when:** after each run you can see row counts per source.
+
+---
+
+## 9. PHASE 6 — Data quality and observability 🟠
+
+### 6.1 🟠 Quality checks at each layer
+
+- [ ] Bronze: file exists, HTTP status OK, non-empty payload, schema version unchanged.
+- [ ] Silver: no null keys, valid coordinate ranges, valid ISO codes, row-count within ±X% of the previous run, duplicate rate below a threshold.
+- [ ] Gold: dbt tests plus referential integrity, no orphan facts, freshness (`loaded_at` recent).
+- [ ] Use Great Expectations, dbt tests or plain SQL checks. Pick one and stick to it.
+- **Done when:** a deliberately corrupted file makes the DAG fail at the right step.
+
+### 6.2 🟠 Schema drift detection
+
+- [ ] Compare each new bronze payload's key structure to the last known schema; alert on removed or renamed fields.
+- **Why:** this is exactly how the REST Countries v1–v4 shutdown would have been caught.
+- **Done when:** removing a field from a fixture triggers a drift warning.
+
+### 6.3 🟢 Basic observability
+
+- [ ] Structured logging (JSON) with `run_id` and `source` in every line.
+- [ ] A simple Metabase/Streamlit page showing the latest run status, row counts, and reject counts.
+- **Done when:** you can answer "did last night's run work, and how many rows?" in one place.
+
+---
+
+## 10. PHASE 7 — CI/CD and reproducibility 🟠
+
+### 7.1 🟠 GitHub Actions pipeline
+
+- [ ] On every push/PR: install dependencies, run `ruff`, run `pytest` (offline unit tests), and optionally `sqlfluff` on SQL and `dbt parse`.
+- [ ] Use repository **secrets** for any key; for tests use fixtures instead.
+- [ ] Add a CI status badge to the README.
+- **Done when:** a PR with a failing test shows a red check.
+
+### 7.2 🟠 One-command start
+
+- [ ] `make up && make seed && make run` (or similar) brings up the stack, creates buckets and schemas, and runs the pipeline for 2–3 sample cities.
+- [ ] Test it on a clean clone (or a fresh machine/VM) to catch missing steps.
+- **Done when:** a stranger can follow the README and see data in Postgres within about 15 minutes (not counting image downloads).
+
+### 7.3 🟢 Pre-commit and code quality
+
+- [ ] Pre-commit hooks: `ruff`, trailing whitespace, large file check, secret scan.
+- **Done when:** a commit with a key-like string is rejected.
+
+---
+
+## 11. PHASE 8 — Documentation and portfolio 🟠
+
+### 8.1 🟠 README
+
+- [ ] Sections: what it does (2 sentences), **architecture diagram**, tech stack, quick start, project structure, data sources with licences, how each layer works, design decisions and trade-offs, limitations, future work.
+- [ ] Include screenshots: Airflow DAG graph, MinIO buckets, dbt lineage, a dashboard or query result.
+- **Done when:** someone who has never seen the project understands it in 2 minutes.
+
+### 8.2 🟠 Design decisions and trade-offs
+
+- [ ] Short notes in `docs/decisions/`: why files in MinIO instead of MongoDB, why Postgres, why incremental vs full refresh per source, how you matched entities, what you'd change at 100x scale (partitioning, Spark cluster, orchestration scaling, CDC).
+- **Why:** interviewers ask "why" far more than "what".
+- **Done when:** at least 5 decision notes exist.
+
+### 8.3 🟠 Licences and attribution
+
+- [ ] Add a `DATA_LICENSES.md` listing each source, its licence (OSM: ODbL; Wikivoyage: CC-BY-SA; others per their terms) and required attribution text.
+- [ ] Show attribution wherever data or images are displayed.
+- **Done when:** every source is listed with a link to its terms.
+
+### 8.4 🟠 CV / LinkedIn / interview material
+
+- [ ] Draft 2–3 CV bullet points, e.g. _"Built an end-to-end ELT pipeline (public APIs → MinIO data lake → Spark → PostgreSQL star schema) orchestrated with Airflow, with incremental loads, entity resolution across sources, dbt tests and CI."_
+- [ ] Prepare a 3-minute walkthrough: problem → architecture → hardest problem (entity resolution, API deprecation) → results → what you'd do next.
+- **Done when:** you can present it without reading notes.
+
+---
+
+## 12. SECONDARY TASKS 🟢
+
+> Only start these after phases 0–5 are working. Pick what fits your target job.
+
+### S1 🟢 City and attraction images
+
+- [ ] Source order: Wikipedia/Wikivoyage thumbnail → Wikimedia Commons → generated placeholder.
+- [ ] Store `image_url`, `image_author`, `image_license`, `image_source_page` in the gold layer. **Link, don't copy.**
+- [ ] Add a data-quality check for dead image links.
+- **Done when:** at least 80% of seed cities have a preview with attribution.
+
+### S2 🟢 Spark ML: similar places and clustering
+
+- [ ] Build text features (TF-IDF) from descriptions/categories; compute cosine similarity; write `gold.similar_attractions` (top 5 per attraction).
+- [ ] Optional: cluster cities by features (attractions per category, climate) with k-means.
+- [ ] Evaluate by eye with 10 examples and document them.
+- **Done when:** the similarity table exists and a sample query returns sensible neighbours.
+
+### S3 🟢 Serving layer: dashboard and/or API
+
+- [ ] Dashboard: Metabase in Docker (fastest) or Streamlit connected to the gold schema; 3–5 charts answering the business questions, and a city page with image + description + best month.
+- [ ] API (optional): FastAPI with `/cities`, `/cities/{id}/attractions`, `/attractions/{id}/similar`, with OpenAPI docs.
+- **Done when:** a screenshot or GIF of the dashboard is in the README.
+
+### S4 🟢 Use the existing MySQL project as a source
+
+- [ ] Decide what data it holds that matters here (e.g. users, bookings, reviews) and add a connector that extracts it in batch (incremental by `updated_at`), landing in bronze like any API.
+- [ ] Optional: capture changes with Debezium instead.
+- **Done when:** MySQL rows appear in silver and join to cities/countries in gold.
+
+### S5 🟢 Scale and performance
+
+- [ ] Generate synthetic data (Faker) to reach 1M+ attraction rows; measure ingestion, transform and query times.
+- [ ] Compare queries before/after indexes and partitioning; record the numbers in `docs/benchmarks.md`.
+- **Done when:** the README has a before/after table.
+
+### S6 🟢 Cloud deployment
+
+- [ ] Map components to cloud services (S3/GCS for lake, managed Postgres or BigQuery, managed Airflow or Cloud Composer) and describe it in `docs/cloud.md`.
+- [ ] Optionally deploy with Terraform on a free tier. Watch costs and set budget alerts.
+- **Done when:** the design is documented, and deployed if you chose to.
+
+### S7 🟢 Streaming (only for real-time targeted roles)
+
+- [ ] Simulate events (e.g. attraction page views) into Kafka; consume with Spark Structured Streaming into the lake.
+- **Done when:** events flow end to end into a bronze/silver table.
+
+### S8 🟢 More sources and features
+
+- [ ] Add another API (events, airports, exchange rates, air quality) through the existing connector interface.
+- [ ] Add a "trip planner" mart combining weather, holidays and attraction density.
+- **Done when:** the new connector needs no changes outside `ingestion/connectors/` and the DAG config.
+
+---
+
+## 13. Risks and things to watch
+
+| Risk                                                                                                               | Impact                          | Mitigation                                                                        |
+| ------------------------------------------------------------------------------------------------------------------ | ------------------------------- | --------------------------------------------------------------------------------- |
+| API deprecation or format change (already happened with REST Countries v1–v4)                                      | Pipeline silently loads nothing | Version pinning, status/body checks (2.2), schema drift (6.2)                     |
+| Rate limits and usage policies (Nominatim ~1 req/s; Overpass shared servers; REST Countries 429 above 20 req/10 s) | Blocked IP, failed runs         | Rate limiter, caching, small scope, descriptive User-Agent                        |
+| Free-plan limits (REST Countries `limit` ≤ 100, monthly cap, some fields 403)                                      | Missing data                    | Check actual responses early (Phase 1); fallback source (Wikidata)                |
+| Licences (ODbL, CC-BY-SA, image licences)                                                                          | Legal or credit problems        | Track licence per record, attribution in README/app, link rather than copy images |
+| Poor entity matching                                                                                               | Duplicate or wrong attractions  | Measure precision on a manual sample (3.4)                                        |
+| Scope creep                                                                                                        | Never finishing                 | Finish phases 0–5 before any secondary task; keep the seed list small             |
+| Leaked secrets                                                                                                     | Account abuse                   | `.env` ignored, secret scan, CI secrets                                           |
+| Spark/Airflow setup time                                                                                           | Stalls progress                 | Prototype in pandas/polars first; use official compose files                      |
+| Group/university rules (if any work derives from a course)                                                         | Academic issues                 | Keep this project independent and original                                        |
+
+---
+
+## 14. Open questions (decide soon)
+
+- [ ] Final **project name**: TravelLake or Atlas (or other)?
+- [ ] Gold database: **PostgreSQL** (recommended) or MySQL?
+- [ ] Spark in the main path from the start, or pandas/polars first and Spark later?
+- [ ] Which countries/cities are in scope (list in `seeds/cities.csv`)?
+- [ ] Dashboard tool: Metabase or Streamlit?
+- [ ] Will the repo be public from day one? (If so, double-check secrets before the first push.)
+- [ ] Is the MySQL project part of this pipeline (S4) or kept separate?
+
+---
+
+## 15. Definition of done (whole project)
+
+The project is portfolio-ready when:
+
+- [ ] `docker compose up` plus a documented command sequence runs the whole pipeline on a clean machine.
+- [ ] Data flows API → bronze → silver → gold with logged row counts at each step.
+- [ ] At least **5 sources** are integrated, with **entity resolution** across at least two of them.
+- [ ] The gold star schema answers all business questions from 0.6.
+- [ ] Airflow runs it on a schedule, retries failures, and can backfill.
+- [ ] Automated tests and data-quality checks run in CI.
+- [ ] README has an architecture diagram, screenshots, trade-offs, licences and limitations.
+- [ ] You can explain every design decision in an interview.
+
+---
+
+## 16. Changelog
+
+| Date       | Change                                                                                               |
+| ---------- | ---------------------------------------------------------------------------------------------------- |
+| 2026-12-21 | File created. Stack agreed: MinIO + Parquet + PostgreSQL; REST Countries moved to v5 (key required). |

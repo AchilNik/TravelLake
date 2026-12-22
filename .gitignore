@@ -1,0 +1,58 @@
+# --- Secrets (never commit) ---
+.env
+.env.*
+!.env.example
+
+# --- Local data (lives in MinIO / Postgres, not in git) ---
+data/
+_state/
+silver_rejects/
+
+# --- Docker bind-mounted volumes ---
+volumes/
+.docker-data/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.python-version
+
+# --- Tool caches ---
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# --- Spark ---
+spark-warehouse/
+metastore_db/
+derby.log
+
+# --- Airflow ---
+orchestration/logs/
+airflow.db
+airflow-webserver.pid
+
+# --- dbt ---
+warehouse/dbt/target/
+warehouse/dbt/dbt_packages/
+warehouse/dbt/logs/
+
+# --- Claude Code instructions (personal, any folder depth) ---
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+
+# --- IDE / OS ---
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
