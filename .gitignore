@@ -50,6 +50,9 @@ CLAUDE.md
 CLAUDE.local.md
 .claude/
 
+# --- Personal study guide ---
+explanation.md
+
 # --- IDE / OS ---
 .vscode/
 .idea/
