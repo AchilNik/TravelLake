@@ -4,7 +4,7 @@
 > into a data lake, clean and unify them, and serve a star-schema warehouse.
 > Goal: a data engineering portfolio project with a reproducible, tested, documented pipeline.
 
-**Last updated:** 2026-12-21
+**Last updated:** 2026-12-22
 **Legend:** `[ ]` to do · `[~]` in progress · `[x]` done · `[!]` blocked
 **Priority:** 🔴 vital (the project doesn't work without it) · 🟠 important · 🟢 secondary / bonus
 
@@ -241,14 +241,14 @@ TravelLake/
 
 ### 0.1 🔴 Create the repository and name it
 
-- [ ] Create a GitHub repo (`travellake` or your chosen name). Initialise with a README stub and a licence (MIT is a safe default).
-- [ ] Clone it locally and create the folder structure from section 1.4 (empty folders need a `.gitkeep`).
+- [x] Create a GitHub repo (`travellake` or your chosen name). Initialise with a README stub and a licence (MIT is a safe default). *(2026-12-22: repo `TravelLake`, README, MIT licence)*
+- [x] Clone it locally and create the folder structure from section 1.4 (empty folders need a `.gitkeep`). *(2026-12-22)*
 - **Why:** a clear structure is the first thing a recruiter sees.
 - **Done when:** the repo exists, the structure is pushed, and the README has the project name and a one-line description.
 
 ### 0.2 🔴 Git hygiene and secrets handling
 
-- [ ] Add a `.gitignore` covering `.env`, `data/`, `__pycache__/`, `.venv/`, Docker volumes, IDE files.
+- [x] Add a `.gitignore` covering `.env`, `data/`, `__pycache__/`, `.venv/`, Docker volumes, IDE files. *(2026-12-22; also ignores `CLAUDE.md` and `.claude/`)*
 - [ ] Create `.env.example` with placeholders: `RESTCOUNTRIES_API_KEY=`, `OPENTRIPMAP_API_KEY=`, `POSTGRES_USER=`, `POSTGRES_PASSWORD=`, `MINIO_ROOT_USER=`, `MINIO_ROOT_PASSWORD=`.
 - [ ] Copy it to `.env` locally and fill in real values. **Never commit `.env`.**
 - [ ] Optional: add a pre-commit hook (e.g. `gitleaks`) that blocks commits containing secrets.
@@ -701,3 +701,4 @@ The project is portfolio-ready when:
 | Date       | Change                                                                                               |
 | ---------- | ---------------------------------------------------------------------------------------------------- |
 | 2026-12-21 | File created. Stack agreed: MinIO + Parquet + PostgreSQL; REST Countries moved to v5 (key required). |
+| 2026-12-22 | 0.1: done (folder structure, MIT licence). 0.2: `.gitignore` added (incl. `CLAUDE.md`, `.claude/`). Added `.gitattributes` forcing LF, because all commands run from WSL. Commits use the GitHub noreply email. |
