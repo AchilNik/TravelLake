@@ -1,0 +1,46 @@
+# Project definition: name, Python version, dependencies and tool settings.
+# Managed with uv: add packages with `uv add <pkg>` (or `uv add --dev <pkg>` for tools).
+
+[project]
+name = "travellake"
+version = "0.1.0"
+description = "Travel-data pipeline: public APIs -> MinIO data lake -> PostgreSQL star schema"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "boto3>=1.45.6",
+    "pandas>=3.1.2",
+    "pyarrow>=27.0.0",
+    "pydantic>=2.14.4",
+    "python-dotenv>=1.2.4",
+    "requests>=2.34.2",
+    "tenacity>=9.2.1",
+]
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
+
+[tool.uv]
+# This is an application, not a library to publish, so uv doesn't build/install it as a package.
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+# E/F: errors and pyflakes, I: import order, B: common bugs, UP: modern Python syntax
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Lets tests import project folders (e.g. `from ingestion import ...`) without installing the project
+pythonpath = ["."]
+# Integration tests hit real APIs; run them only when asked: `pytest -m integration`
+markers = ["integration: tests that call live APIs (skipped by default)"]
+addopts = "-m 'not integration'"

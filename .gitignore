@@ -20,7 +20,6 @@ build/
 dist/
 .venv/
 venv/
-.python-version
 
 # --- Tool caches ---
 .pytest_cache/

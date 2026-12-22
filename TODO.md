@@ -257,18 +257,18 @@ TravelLake/
 
 ### 0.3 🔴 Create accounts and get API keys
 
-- [ ] **REST Countries v5**: sign up at restcountries.com and generate a key. (v1–v4 are deprecated and return `countries.version_deprecated`.)
-- [ ] **OpenTripMap**: register at dev.opentripmap.com and get a key.
-- [ ] Put both keys in `.env`.
+- [x] **REST Countries v5**: sign up at restcountries.com and generate a key. (v1–v4 are deprecated and return `countries.version_deprecated`.) *(2026-12-22; key in `.env`, not yet tested with a request)*
+- [!] **OpenTripMap**: register at dev.opentripmap.com and get a key. *(Blocked 2026-12-22: verification email resend fails with `POST https://dev.opentripmap.org/email/resend 500 (Internal Server Error)`. Retry later. Not blocking: OpenTripMap is the last connector (2.4.7), and the other sources are enough for the 5-source goal.)*
+- [~] Put both keys in `.env`. *(REST Countries done; OpenTripMap blocked.)*
 - [ ] Skip anything that asks for a credit card, and note it here if so.
 - **Why:** these are the only two keyed sources; the rest need no key (verify in Postman, see 1.1).
 - **Done when:** both keys work in a Postman request (a `200` response, not `401`/`403`).
 
 ### 0.4 🔴 Python environment
 
-- [ ] Pick Python 3.11 or 3.12. Create a virtual environment (`uv`, `poetry` or `venv`).
-- [ ] Create `pyproject.toml` with dependencies: `requests` or `httpx`, `tenacity` (retries), `pydantic`, `pandas` or `polars`, `pyarrow`, `boto3` (MinIO client), `pytest`, `python-dotenv`.
-- [ ] Add dev tools: `ruff` (lint + format), `mypy` (optional), `pre-commit`.
+- [x] Pick Python 3.11 or 3.12. Create a virtual environment (`uv`, `poetry` or `venv`). *(2026-12-22: Python 3.12 via `uv`, pinned in `.python-version`)*
+- [x] Create `pyproject.toml` with dependencies: `requests` or `httpx`, `tenacity` (retries), `pydantic`, `pandas` or `polars`, `pyarrow`, `boto3` (MinIO client), `pytest`, `python-dotenv`. *(2026-12-22: chose `requests` and `pandas`)*
+- [x] Add dev tools: `ruff` (lint + format), `mypy` (optional), `pre-commit`. *(2026-12-22: `ruff`, `pytest`, `pre-commit`; `mypy` skipped for now. Makefile has `install`, `lint`, `format`, `test`.)*
 - **Done when:** `make install` (or the equivalent) builds the environment from scratch.
 
 ### 0.5 🔴 Docker Compose skeleton
@@ -701,4 +701,4 @@ The project is portfolio-ready when:
 | Date       | Change                                                                                               |
 | ---------- | ---------------------------------------------------------------------------------------------------- |
 | 2026-12-21 | File created. Stack agreed: MinIO + Parquet + PostgreSQL; REST Countries moved to v5 (key required). |
-| 2026-12-22 | 0.1: done (folder structure, MIT licence). 0.2: `.gitignore` added (incl. `CLAUDE.md`, `.claude/`). Added `.gitattributes` forcing LF, because all commands run from WSL. Commits use the GitHub noreply email. `.env.example` added, local `.env` created; gitleaks hook deferred to 0.4. `explanation.md` added as a git-ignored personal study guide. |
+| 2026-12-22 | 0.1: done (folder structure, MIT licence). 0.2: `.gitignore` added (incl. `CLAUDE.md`, `.claude/`). Added `.gitattributes` forcing LF, because all commands run from WSL. Commits use the GitHub noreply email. `.env.example` added, local `.env` created; gitleaks hook deferred to 0.4. `explanation.md` added as a git-ignored personal study guide. 0.3: REST Countries key obtained; OpenTripMap blocked (500 error on verification email resend). 0.4: done with uv, Python 3.12, `requests` + `pandas`; first Makefile targets and an environment smoke test. |
