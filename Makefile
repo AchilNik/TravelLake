@@ -12,8 +12,9 @@ export UV_LINK_MODE := copy
 help: ## List available commands
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  make %-10s %s\n", $$1, $$2}'
 
-install: ## Create .venv and install the exact versions from uv.lock
+install: ## Create .venv from uv.lock and connect the git pre-commit hooks
 	uv sync --locked
+	uv run pre-commit install
 
 lint: ## Check code for style problems and common bugs (changes nothing)
 	uv run ruff check .

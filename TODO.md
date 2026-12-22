@@ -251,7 +251,7 @@ TravelLake/
 - [x] Add a `.gitignore` covering `.env`, `data/`, `__pycache__/`, `.venv/`, Docker volumes, IDE files. *(2026-12-22; also ignores `CLAUDE.md` and `.claude/`)*
 - [x] Create `.env.example` with placeholders: `RESTCOUNTRIES_API_KEY=`, `OPENTRIPMAP_API_KEY=`, `POSTGRES_USER=`, `POSTGRES_PASSWORD=`, `MINIO_ROOT_USER=`, `MINIO_ROOT_PASSWORD=`. *(2026-12-22; also `CONTACT_EMAIL`, `POSTGRES_DB/HOST/PORT`, `MINIO_ENDPOINT`)*
 - [~] Copy it to `.env` locally and fill in real values. **Never commit `.env`.** *(Copied 2026-12-22; Postgres/MinIO credentials and contact email to fill in now, API keys in 0.3.)*
-- [ ] Optional: add a pre-commit hook (e.g. `gitleaks`) that blocks commits containing secrets. *(Deferred to 0.4, when `pre-commit` is installed; see also 7.3.)*
+- [x] Optional: add a pre-commit hook (e.g. `gitleaks`) that blocks commits containing secrets. *(2026-12-22: gitleaks v8.30.1 in `.pre-commit-config.yaml`, connected by `make install`; other hooks follow in 7.3.)*
 - **Why:** a leaked key in git history is a red flag for reviewers, and hard to undo.
 - **Done when:** `git status` never shows `.env`, and `.env.example` is committed.
 
@@ -701,4 +701,4 @@ The project is portfolio-ready when:
 | Date       | Change                                                                                               |
 | ---------- | ---------------------------------------------------------------------------------------------------- |
 | 2026-12-21 | File created. Stack agreed: MinIO + Parquet + PostgreSQL; REST Countries moved to v5 (key required). |
-| 2026-12-22 | 0.1: done (folder structure, MIT licence). 0.2: `.gitignore` added (incl. `CLAUDE.md`, `.claude/`). Added `.gitattributes` forcing LF, because all commands run from WSL. Commits use the GitHub noreply email. `.env.example` added, local `.env` created; gitleaks hook deferred to 0.4. `explanation.md` added as a git-ignored personal study guide. 0.3: REST Countries key obtained; OpenTripMap blocked (500 error on verification email resend). 0.4: done with uv, Python 3.12, `requests` + `pandas`; first Makefile targets and an environment smoke test. |
+| 2026-12-22 | 0.1: done (folder structure, MIT licence). 0.2: `.gitignore` added (incl. `CLAUDE.md`, `.claude/`). Added `.gitattributes` forcing LF, because all commands run from WSL. Commits use the GitHub noreply email. `.env.example` added, local `.env` created; gitleaks hook deferred to 0.4. `explanation.md` added as a git-ignored personal study guide. 0.3: REST Countries key obtained; OpenTripMap blocked (500 error on verification email resend). 0.4: done with uv, Python 3.12, `requests` + `pandas`; first Makefile targets and an environment smoke test. 0.2: gitleaks pre-commit hook added and tested with a fake key; existing history scanned, no leaks. |
