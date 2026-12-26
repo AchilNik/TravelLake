@@ -349,8 +349,8 @@ TravelLake/
 
 ### 1.3 🔴 Profile every source
 
-- [ ] For each source fill a section in `docs/sources.md`: purpose, auth, base URL and version, rate limits, pagination, key fields, **unique identifiers**, nullable fields, languages, update frequency, **licence and attribution requirement**.
-- [ ] Note surprises (e.g. in Wikidata, `NL` is the whole Kingdom of the Netherlands), and check each source's terms on **storing** data.
+- [x] For each source fill a section in `docs/sources.md`: purpose, auth, base URL and version, rate limits, pagination, key fields, **unique identifiers**, nullable fields, languages, update frequency, **licence and attribution requirement**.
+- [x] Note surprises (e.g. in Wikidata, `NL` is the whole Kingdom of the Netherlands), and check each source's terms on **storing** data. *(2026-12-26: all seven services allow it)*
 - **Done when:** all sources are documented and you know what you can and can't rely on.
 
 ### 1.4 🔴 Decide join keys and the unified entities
@@ -382,7 +382,7 @@ TravelLake/
 
 - [ ] One shared client with: timeouts, **retries with exponential backoff** (on 429/5xx), a **rate limiter** per source, a proper `User-Agent`, and API-key injection from environment variables.
 - [ ] Log request URL (without keys), status, duration, and retry count.
-- [ ] Fail loudly on unexpected statuses. Treat `success: false` bodies as errors too (this is what the REST Countries deprecation looked like).
+- [ ] Fail loudly on unexpected statuses. Treat `success: false` bodies, and an Overpass `remark` about an error, as errors too (this is what the REST Countries deprecation looked like).
 - **Done when:** unit tests simulate 429, 500 and timeouts, and the client behaves correctly.
 
 ### 2.3 🔴 Raw writer (bronze storage)
@@ -397,10 +397,10 @@ TravelLake/
 
 Do them in order of value and simplicity; finish each (including a unit test using a file from `samples/`) before the next.
 
-- [ ] **2.4.1 Open-Meteo** (simple, no key): monthly history for each city in the seed file.
+- [ ] **2.4.1 Open-Meteo** (simple, no key): monthly history for each city in the seed file. Long date ranges count as several calls, so limit by cost, not by number of requests.
 - [ ] **2.4.2 Wikidata, country facts**: population, area, capital and continent for `seeds/countries.csv`, looked up by Wikidata ID.
 - [ ] **2.4.3 OpenHolidays**: public holidays per country per year. *(Doesn't cover Greece, see section 14.)*
-- [ ] **2.4.4 Nominatim** (geocoding): resolve seed cities to coordinates and OSM ids, _with caching_, 1 request/second.
+- [ ] **2.4.4 Nominatim** (geocoding): resolve seed cities to coordinates and OSM ids, _with caching_, 1 request/second (4 per minute if scheduled). *(May be dropped, see section 14.)*
 - [ ] **2.4.5 Overpass** (attractions and transport points): one query of each kind per city; airports within 50 km, other transport within 10 km; respect the timeout and usage policy.
 - [ ] **2.4.6 Wikivoyage / Wikipedia**: summary, thumbnail and extract per city and per attraction with a QID or title.
 - [ ] **2.4.7 Wikidata, attractions** (extends the 2.4.2 connector): attractions near each city by radius, limited to the types in `docs/scope.md` (look up their Wikidata IDs first).
@@ -706,7 +706,8 @@ Do them in order of value and simplicity; finish each (including a unit test usi
 - [ ] Gold database: **PostgreSQL** (recommended) or MySQL?
 - [ ] Spark in the main path from the start, or pandas/polars first and Spark later?
 - [x] Which countries/cities are in scope (list in `seeds/cities.csv`)? *(2026-12-26: 10 European countries, 50 cities; see `docs/scope.md`)*
-- [ ] Greek holidays: OpenHolidays doesn't list Greece. Add Nager.Date (no key; returned Greek holidays on 2026-12-26) as a second source? Check its terms first.
+- [ ] Greek holidays: OpenHolidays doesn't list Greece. Add Nager.Date as a second source? Its terms allow non-profit projects but don't mention storing data. Alternative: a small seed file of Greek holidays.
+- [ ] Drop Nominatim (2.4.4)? The seed file already has coordinates and Wikidata IDs, and its policy discourages regular scripted use.
 - [ ] Popularity: how do we combine language count and page views into `popularity_score`, and do we also keep monthly views as their own fact table?
 - [ ] City population or area for business question 3: take it from Wikidata?
 - [ ] Dashboard tool: Metabase or Streamlit?
@@ -744,4 +745,5 @@ The project is portfolio-ready when:
 | 2026-12-26 | 1.1: Postman collection and environment added in `postman/`; all 15 requests verified live. Reviewed in Postman, so 1.1 is done. |
 | 2026-12-26 | 1.2: 12 sample responses saved, with licences and an offline test. Found that REST Countries' terms forbid storing its data for more than 3 days; replacement to be decided. |
 | 2026-12-26 | Country facts moved from REST Countries to Wikidata (`docs/decisions/003-wikidata-for-country-facts.md`). Added `seeds/countries.csv` and a country sample, so 1.2 is done. `dim_country.region` became `continent`. `RESTCOUNTRIES_API_KEY` removed: no source needs a key. |
+| 2026-12-26 | 1.3: done. `docs/sources.md` profiles all seven services; all allow storing data. New open question: is Nominatim needed? |
 | 2026-12-26 | Scope: attraction types agreed. Transport points (airports, stations, ferry terminals) added from OSM as `fact_transport_point`, with business question 6. Tested for Athens, Rhodes and Kiruna. |
