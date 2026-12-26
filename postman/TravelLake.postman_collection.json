@@ -1,174 +1,10 @@
 {
   "info": {
     "name": "TravelLake",
-    "description": "One folder per data source. Choose the TravelLake environment and fill in restcountries_key and contact_email first.",
+    "description": "One folder per data source. Choose the TravelLake environment and fill in contact_email first.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
-    {
-      "name": "REST Countries v5",
-      "item": [
-        {
-          "name": "Country by ISO code",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "User-Agent",
-                "value": "TravelLake/0.1 ({{contact_email}})"
-              }
-            ],
-            "url": {
-              "raw": "{{restcountries_url}}/codes.alpha_2/GR?pretty=1",
-              "host": [
-                "{{restcountries_url}}"
-              ],
-              "path": [
-                "codes.alpha_2",
-                "GR"
-              ],
-              "query": [
-                {
-                  "key": "pretty",
-                  "value": "1"
-                }
-              ]
-            },
-            "description": "All facts for one country.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{restcountries_key}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('body is JSON', () => pm.response.json());"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "List countries (one page)",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "User-Agent",
-                "value": "TravelLake/0.1 ({{contact_email}})"
-              }
-            ],
-            "url": {
-              "raw": "{{restcountries_url}}?limit=2&offset=0",
-              "host": [
-                "{{restcountries_url}}"
-              ],
-              "path": [],
-              "query": [
-                {
-                  "key": "limit",
-                  "value": "2"
-                },
-                {
-                  "key": "offset",
-                  "value": "0"
-                }
-              ]
-            },
-            "description": "Pagination: raise offset by limit until meta.more is false.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{restcountries_key}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('body is JSON', () => pm.response.json());"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "List with selected fields",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "User-Agent",
-                "value": "TravelLake/0.1 ({{contact_email}})"
-              }
-            ],
-            "url": {
-              "raw": "{{restcountries_url}}?limit=2&offset=0&response_fields=names.common,codes.alpha_2,population",
-              "host": [
-                "{{restcountries_url}}"
-              ],
-              "path": [],
-              "query": [
-                {
-                  "key": "limit",
-                  "value": "2"
-                },
-                {
-                  "key": "offset",
-                  "value": "0"
-                },
-                {
-                  "key": "response_fields",
-                  "value": "names.common,codes.alpha_2,population"
-                }
-              ]
-            },
-            "description": "Smaller responses: only the fields we ask for.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{restcountries_key}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('body is JSON', () => pm.response.json());"
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
     {
       "name": "Open-Meteo",
       "item": [
@@ -469,6 +305,54 @@
                 {
                   "key": "query",
                   "value": "SELECT ?item ?itemLabel ?links ?coord ?image ?article\n       (GROUP_CONCAT(DISTINCT ?typeLabel; separator=\"|\") AS ?types)\nWHERE {\n  SERVICE wikibase:around {\n    ?item wdt:P625 ?coord .\n    bd:serviceParam wikibase:center \"Point({{lon}} {{lat}})\"^^geo:wktLiteral ;\n                    wikibase:radius \"5\" .\n  }\n  ?item wikibase:sitelinks ?links ; wdt:P31 ?type .\n  FILTER(?links >= 3)\n  ?type rdfs:label ?typeLabel . FILTER(LANG(?typeLabel) = \"en\")\n  OPTIONAL { ?item wdt:P18 ?image }\n  OPTIONAL { ?article schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> }\n  SERVICE wikibase:label { bd:serviceParam wikibase:language \"en,mul\" . }\n}\nGROUP BY ?item ?itemLabel ?links ?coord ?image ?article\nORDER BY DESC(?links)\nLIMIT 50",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('body is JSON', () => pm.response.json());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Country facts (SPARQL)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "User-Agent",
+                "value": "TravelLake/0.1 ({{contact_email}})"
+              },
+              {
+                "key": "Accept",
+                "value": "application/sparql-results+json"
+              }
+            ],
+            "url": {
+              "raw": "{{wikidata_url}}/sparql",
+              "host": [
+                "{{wikidata_url}}"
+              ],
+              "path": [
+                "sparql"
+              ]
+            },
+            "description": "Population, area, capital and continent of our 10 countries, looked up by Wikidata ID.",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "query",
+                  "value": "SELECT ?country ?countryLabel\n       (MAX(?pop) AS ?population)\n       (SAMPLE(?areaKm2) AS ?area)\n       (GROUP_CONCAT(DISTINCT ?capitalName; separator=\"|\") AS ?capitals)\n       (GROUP_CONCAT(DISTINCT ?continentName; separator=\"|\") AS ?continents)\nWHERE {\n  VALUES ?country { wd:Q41 wd:Q38 wd:Q29 wd:Q45 wd:Q142 wd:Q183 wd:Q55 wd:Q213 wd:Q36 wd:Q34 }\n  OPTIONAL { ?country wdt:P1082 ?pop }\n  OPTIONAL { ?country wdt:P2046 ?areaKm2 }\n  OPTIONAL { ?country wdt:P36 ?capital . ?capital rdfs:label ?capitalName . FILTER(LANG(?capitalName) = \"en\") }\n  OPTIONAL { ?country wdt:P30 ?continent . ?continent rdfs:label ?continentName . FILTER(LANG(?continentName) = \"en\") }\n  SERVICE wikibase:label { bd:serviceParam wikibase:language \"en\" . }\n}\nGROUP BY ?country ?countryLabel\nORDER BY ?countryLabel",
                   "type": "text"
                 }
               ]

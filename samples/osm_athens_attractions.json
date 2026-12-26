@@ -1,0 +1,311 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API via overpass-rust v.0.3.6",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-26T13:38:50Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 778533784,
+  "lat": 37.9693753,
+  "lon": 23.7208104,
+  "tags": {
+    "abandoned:amenity": "prison",
+    "historic": "yes",
+    "name": "Φυλακή του Σωκράτη",
+    "name:el": "Φυλακή του Σωκράτη",
+    "name:en": "Prison of Socrates",
+    "name:fr": "Prison de Socrate",
+    "name:it": "Prigione di Socrate",
+    "name:pt": "Prisão de Sócrates",
+    "name:uk": "Вʼязниця Сократа",
+    "name:zh": "关押苏格拉底的监狱",
+    "opening_hours": "24/7",
+    "tourism": "attraction",
+    "wikidata": "Q47524277"
+  }
+},
+{
+  "type": "node",
+  "id": 778600217,
+  "lat": 37.9697061,
+  "lon": 23.7196103,
+  "tags": {
+    "access": "no",
+    "alt_name": "Κιμώνεια μνήματα",
+    "description": "Σύμφωνα με την παράδοση τύμβος του ιστορικού Θουκυδίδη και τύμβος Κίμωνος (Ολυμπιονίκης και πατέρα του Μιλτιάδη). Σύμφωνα με εγχάρακτη επιγραφή του 3ου αι. μ.Χ που σώζεται στο άνω μέρος του ανοίγματος, ο τάφος άνηκε σε κάποιον Ζωσιμιανό.",
+    "historic": "tomb",
+    "historic:civilization": "ancient_greek",
+    "name": "Κιμώνεια μνήματα",
+    "name:el": "Κιμώνεια μνήματα",
+    "name:en": "Kimon's Tomb",
+    "tomb": "rock-cut",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "node",
+  "id": 2096026721,
+  "lat": 37.9784208,
+  "lon": 23.7249422,
+  "tags": {
+    "alt_name": "Ψυρή",
+    "alt_name:fr": "Psyrí",
+    "int_name": "Psiri",
+    "name": "Ψυρρή",
+    "name:el": "Ψυρρή",
+    "name:en": "Psiri",
+    "name:fr": "Psyrrí",
+    "name:zh": "Psiri 社区",
+    "place": "neighbourhood",
+    "tourism": "attraction",
+    "wikidata": "Q2984834",
+    "wikipedia": "el:Ψυρή"
+  }
+},
+{
+  "type": "node",
+  "id": 3960526857,
+  "lat": 37.9687550,
+  "lon": 23.7184959,
+  "tags": {
+    "historic": "ruins",
+    "historic:civilization": "ancient_greek",
+    "name": "Επτάθρονο",
+    "name:el": "Επτάθρονο",
+    "name:en": "Seven seats plateau",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "node",
+  "id": 4350834717,
+  "lat": 37.9730839,
+  "lon": 23.7331058,
+  "tags": {
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "node",
+  "id": 4362841192,
+  "lat": 37.9773292,
+  "lon": 23.7246490,
+  "tags": {
+    "description": "Chandelier street art.",
+    "name": "Συν-Οικία Πιττάκη",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "node",
+  "id": 4418472291,
+  "lat": 37.9676261,
+  "lon": 23.7211713,
+  "tags": {
+    "historic": "tomb",
+    "name": "Ηρώο του Μουσαίου",
+    "name:el": "Ηρώο του Μουσαίου",
+    "name:en": "Heroon of Mousaios",
+    "tomb": "rock-cut",
+    "tourism": "attraction",
+    "wikidata": "Q116312237"
+  }
+},
+{
+  "type": "node",
+  "id": 4418481389,
+  "lat": 37.9714075,
+  "lon": 23.7193798,
+  "tags": {
+    "description": "Rock-cut sanctuary. 50 AD - 250 AD",
+    "historic": "ruins",
+    "historic:civilization": "ancient_greek",
+    "historic:period": "roman_greece",
+    "material": "rock",
+    "name": "Ιερό Διός Υψίστου",
+    "name:el": "Ιερό Διός Υψίστου",
+    "name:en": "Sanctuary Of Zeus Hypsistos",
+    "religion": "zeus_hypsistos",
+    "ruins": "shrine",
+    "shrine": "rock-cut",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "node",
+  "id": 4419374489,
+  "lat": 37.9699551,
+  "lon": 23.7290777,
+  "tags": {
+    "historic": "archaeological_site",
+    "name": "Στέγαστρο των Αγαλμάτων",
+    "name:el": "Στέγαστρο των Αγαλμάτων",
+    "name:en": "Canopy of the Statues",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "node",
+  "id": 4420446790,
+  "lat": 37.9783279,
+  "lon": 23.7484015,
+  "tags": {
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "node",
+  "id": 5034337652,
+  "lat": 37.9734566,
+  "lon": 23.7180470,
+  "tags": {
+    "man_made": "survey_point",
+    "name": "Χιλιομετρικό Σημείο Μηδέν Αθήνας",
+    "note": "Υπάρχει σχετικό κολωνάκι που δείχνει το Σημείο Μηδέν.",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "node",
+  "id": 5034411110,
+  "lat": 37.9711184,
+  "lon": 23.7276316,
+  "tags": {
+    "access": "no",
+    "description": "Kατέρρευσε από κανονιοβολισμό το 1827. Στους χριστιανικούς χρόνους χρησιμοποιήθηκε ως εκκλησία της Παναγιάς της (Χρυσο)σπηλιώτισσας και διασώζονται στο εωτερικό μεταβυζαντινές αγιογραφίες στους τοίχους.",
+    "historic": "monument",
+    "historic:civilization": "ancient_greek",
+    "name": "Χορηγικό μνημείο Θρασύλλου",
+    "name:ar": "نصب تذكاري برعاية ثراسسيلوس",
+    "name:de": "Thrasyllos-Monument",
+    "name:el": "Χορηγικό μνημείο Θρασύλλου",
+    "name:en": "Choregic Monument of Thrasyllos",
+    "name:it": "Monumento coragico di Trasillo",
+    "name:ml": "ത്രാസിലോസിൻ്റെ കൊറാഗിക് സ്മാരകം",
+    "start_date": "319 BC",
+    "tourism": "attraction",
+    "wikidata": "Q2290491"
+  }
+},
+{
+  "type": "node",
+  "id": 5561054421,
+  "lat": 37.9754905,
+  "lon": 23.7238957,
+  "tags": {
+    "name:en": "Monopteros",
+    "name:it": "tempio circolare",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "node",
+  "id": 5561054422,
+  "lat": 37.9750459,
+  "lon": 23.7240038,
+  "tags": {
+    "name:en": "speaker platform",
+    "name:it": "podio oratorio",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "node",
+  "id": 5561092521,
+  "lat": 37.9744358,
+  "lon": 23.7241202,
+  "tags": {
+    "name": "Υδρόμυλος",
+    "name:el": "Υδρόμυλος",
+    "name:en": "Water Mill",
+    "name:it": "Mulino ad Αcqua",
+    "tourism": "attraction",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 5561125521,
+  "lat": 37.9744195,
+  "lon": 23.7224523,
+  "tags": {
+    "name": "Κλεψύδρα",
+    "name:de": "Wasseruhr",
+    "name:el": "Κλεψύδρα",
+    "name:en": "Water Clock",
+    "name:it": "Orologio ad Acqua",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "node",
+  "id": 5561171721,
+  "lat": 37.9751546,
+  "lon": 23.7223154,
+  "tags": {
+    "name": "Μεγάλος Αγωγός",
+    "name:el": "Μεγάλος Αγωγός",
+    "name:en": "Great Drain",
+    "tourism": "attraction",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 5561180621,
+  "lat": 37.9751425,
+  "lon": 23.7225123,
+  "tags": {
+    "historic": "altar",
+    "name": "Βωμός Διός Αγοραίου",
+    "name:ar": "مذبح زيوس أغورايوس",
+    "name:el": "Βωμός Διός Αγοραίου",
+    "name:en": "Altar of Zeus Agoraios",
+    "name:it": "Altare di Zeus Agoraios",
+    "tourism": "attraction",
+    "wheelchair": "yes",
+    "wikidata": "Q2891038"
+  }
+},
+{
+  "type": "node",
+  "id": 5561293724,
+  "lat": 37.9699348,
+  "lon": 23.7283968,
+  "tags": {
+    "archaeological_site": "place_of_worship",
+    "historic": "archaeological_site",
+    "name": "Πρόπυλο του Ιερού του Διονύσου",
+    "name:ar": "بروبيلا من حرم ديونيسوس",
+    "name:el": "Πρόπυλο του Ιερού του Διονύσου",
+    "name:en": "Propylon of the Sanctuary of Dyonidos",
+    "place_of_worship": "temple",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "node",
+  "id": 5561338921,
+  "lat": 37.9700704,
+  "lon": 23.7277079,
+  "tags": {
+    "archaeological_site": "place_of_worship",
+    "historic": "archaeological_site",
+    "name": "Αρχαϊκός ναός Διονύσου",
+    "name:ar": "معبد ديونيسوس القديم",
+    "name:el": "Αρχαϊκός ναός Διονύσου",
+    "name:en": "Archaic Temple of Dionysios",
+    "name:it": "Santuario di Dioniso arcaico",
+    "name:ml": "ഡൈനീഷ്യസിൻ്റെ പുരാതന ക്ഷേത്രം",
+    "place_of_worship": "temple",
+    "tourism": "attraction",
+    "wikidata": "Q2032467"
+  }
+}
+
+  ]
+}

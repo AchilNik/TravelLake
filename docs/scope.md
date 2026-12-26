@@ -16,6 +16,8 @@ The first version covers **10 European countries with 5 cities each**. The list 
 | Poland (PL) | Kraków, Warsaw, Gdańsk, Wrocław, Poznań |
 | Sweden (SE) | Stockholm, Gothenburg, Malmö, Uppsala, Kiruna |
 
+Country codes and Wikidata IDs are in [`seeds/countries.csv`](../seeds/countries.csv).
+
 The mix covers southern, western, central and northern Europe, large capitals and small towns, and climates from Crete to the Arctic. Coordinates and IDs were looked up on Wikidata on 2026-12-26 (Wikidata's data is CC0). Coordinates are WGS84 decimal degrees.
 
 ## Business questions

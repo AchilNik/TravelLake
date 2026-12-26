@@ -28,8 +28,8 @@ flowchart LR
     subgraph SRC["Sources (public APIs)"]
         OSM["OpenStreetMap\nOverpass + Nominatim\n(no key)"]
         WV["Wikivoyage / Wikipedia\nREST (no key)"]
-        WD["Wikidata + Wikipedia Pageviews\n(no key)"]
-        RC["REST Countries v5\n(free key)"]
+        WD["Wikidata\nattractions + country facts\n(no key)"]
+        PV["Wikipedia Pageviews\n(no key)"]
         OM["Open-Meteo\n(no key)"]
         OH["OpenHolidays\n(no key)"]
         MY[("MySQL project\n(optional source)")]
@@ -58,7 +58,7 @@ flowchart LR
     OSM --> T1
     WV --> T1
     WD --> T1
-    RC --> T1
+    PV --> T1
     OM --> T1
     OH --> T1
     MY -.-> T1
@@ -93,7 +93,7 @@ erDiagram
         string iso2
         string iso3
         string name
-        string region
+        string continent
         string wikidata_qid
         date valid_from
         date valid_to
@@ -208,7 +208,8 @@ TravelLake/
 ├── postman/                # exported collection + environment (no keys)
 ├── samples/                # one real response per API (fixtures)
 ├── seeds/
-│   └── cities.csv          # the countries/cities in scope
+│   ├── countries.csv       # ISO codes and Wikidata IDs
+│   └── cities.csv          # the cities in scope
 ├── ingestion/
 │   ├── base.py             # connector interface
 │   ├── http_client.py      # retries, rate limit, user-agent
@@ -218,7 +219,6 @@ TravelLake/
 │       ├── wikivoyage.py
 │       ├── wikidata.py
 │       ├── wikimedia_pageviews.py
-│       ├── rest_countries.py
 │       ├── open_meteo.py
 │       └── open_holidays.py
 ├── transform/
@@ -251,6 +251,7 @@ TravelLake/
 | Join key across sources | Wikidata QID, plus ISO alpha-2 for countries, plus coordinates as fallback | Needed for entity resolution                              | Proposed          |
 | Attraction popularity   | Wikidata + Wikipedia Pageviews (was OpenTripMap)                           | OpenTripMap sign-up is broken; see ADR 002                | Agreed            |
 | Transport points        | From OSM, in their own fact table, not mixed with attractions              | Busy stations would distort attraction popularity         | Agreed            |
+| Country facts           | Wikidata + `seeds/countries.csv` (was REST Countries)                      | REST Countries forbids storing its data; see ADR 003      | Agreed            |
 | Images                  | Store URL + licence + author, do not copy files                            | Avoids redistribution/licence issues                      | Proposed          |
 | Project name            | **TravelLake** (alt: Atlas)                                                | Descriptive for recruiters                                | Open              |
 
@@ -278,9 +279,9 @@ TravelLake/
 
 ### 0.3 🔴 Create accounts and get API keys
 
-- [x] **REST Countries v5**: sign up at restcountries.com and generate a key. (v1–v4 are deprecated and return `countries.version_deprecated`.) *(2026-12-22; key tested in Postman 2026-12-26)*
+- [x] ~~**REST Countries v5**: get a key.~~ *(Done and tested, then dropped 2026-12-26: its terms forbid storing the data. Replaced by Wikidata; see `docs/decisions/003-wikidata-for-country-facts.md`.)*
 - [x] ~~**OpenTripMap**: get a key.~~ *(Dropped 2026-12-26: its sign-up kept failing with a `500` error. Replaced by Wikidata + Wikipedia Pageviews, which need no key; see `docs/decisions/002-wikidata-and-pageviews-for-attractions.md`.)*
-- [x] Put the REST Countries key in `.env`. *(2026-12-22)*
+- [x] ~~Put the REST Countries key in `.env`.~~ *(No longer needed: no source uses a key.)*
 - [x] Skip anything that asks for a credit card, and note it here if so. *(None did.)*
 - **Why:** this is the only keyed source; the rest need no key (verify in Postman, see 1.1).
 - **Done when:** the key works in a Postman request (a `200` response, not `401`/`403`).
@@ -326,31 +327,30 @@ TravelLake/
 
 ### 1.1 🔴 Build a Postman collection per source
 
-- [x] Create a collection **TravelLake** with environment variables: `{{restcountries_key}}`, base URLs per source. *(2026-12-26: `postman/`, 15 requests; also `{{contact_email}}`, `{{lat}}`, `{{lon}}`)*
-- [x] Add at least these requests (verify each URL against the live docs, since APIs change): *(2026-12-26: all 15 returned `200` from a script)*
-    - **REST Countries v5** (key required): `https://api.restcountries.com/countries/v5/codes.alpha_2/GR?pretty=1` with a Bearer token. Also test list-all with `limit` and `offset`, and `response_fields`.
+- [x] Create a collection **TravelLake** with environment variables: base URLs per source. *(2026-12-26: `postman/`, 13 requests; also `{{contact_email}}`, `{{lat}}`, `{{lon}}`)*
+- [x] Add at least these requests (verify each URL against the live docs, since APIs change): *(2026-12-26: all 13 returned `200` from a script)*
     - **Open-Meteo**: forecast and the historical archive endpoint (latitude, longitude, dates, daily variables).
     - **Nominatim**: `search?q=Athens,Greece&format=json`. Set a `User-Agent` header with your project name and email. Max about 1 request/second.
     - **Overpass**: `POST https://overpass-api.de/api/interpreter` with a `tourism=attraction` query for one city. Keep a small `out` limit while testing. A second query gets transport points.
     - **Wikivoyage / Wikipedia**: `page/summary/{title}` and the full-extract endpoint.
     - **OpenHolidays**: `Countries` and `PublicHolidays` for one country and year.
-    - **Wikidata** (SPARQL): attractions within a radius of a city, with types, image and number of Wikipedia languages. Tried Kiruna: only 8 places within 5 km have 10+ languages (Athens: 244 or more), so use a low cut-off or none.
+    - **Wikidata** (SPARQL): country facts by Wikidata ID; attractions within a radius of a city, with types, image and number of Wikipedia languages. Tried Kiruna: only 8 places within 5 km have 10+ languages (Athens: 244 or more), so use a low cut-off or none.
     - **Wikipedia Pageviews**: monthly views for one article. Limits for all Wikimedia APIs (new in 2026, may change): 200 requests/minute with a proper User-Agent, 10 without; at most 3 at once.
-- [ ] Import the two files into Postman, run them, and check you can explain each request.
+- [x] Import the two files into Postman, run them, and check you can explain each request. *(2026-12-26)*
 - [x] Draft the list of allowed attraction types. *(2026-12-26: see `docs/scope.md`; the matching Wikidata type IDs follow in 2.4.7)*
 - **Done when:** every request returns `200` with real data, and you can explain each one.
 
 ### 1.2 🔴 Save sample responses
 
-- [ ] Save one real response per endpoint in `samples/` (e.g. `samples/osm_athens_attractions.json`).
-- [ ] Remove anything sensitive (keys never appear in bodies, but check).
+- [x] Save one real response per endpoint in `samples/` (e.g. `samples/osm_athens_attractions.json`). *(2026-12-26: 13 files, licences in `samples/README.md`)*
+- [x] Remove anything sensitive (keys never appear in bodies, but check). *(2026-12-26: no key or contact email found)*
 - **Why:** they become test fixtures and README material.
 - **Done when:** `samples/` has one file per endpoint used.
 
 ### 1.3 🔴 Profile every source
 
 - [ ] For each source fill a section in `docs/sources.md`: purpose, auth, base URL and version, rate limits, pagination, key fields, **unique identifiers**, nullable fields, languages, update frequency, **licence and attribution requirement**.
-- [ ] Note surprises (e.g. REST Countries free plan: `limit` max 100, 429 above 20 requests per 10 seconds, some premium fields return 403).
+- [ ] Note surprises (e.g. in Wikidata, `NL` is the whole Kingdom of the Netherlands), and check each source's terms on **storing** data.
 - **Done when:** all sources are documented and you know what you can and can't rely on.
 
 ### 1.4 🔴 Decide join keys and the unified entities
@@ -398,12 +398,12 @@ TravelLake/
 Do them in order of value and simplicity; finish each (including a unit test using a file from `samples/`) before the next.
 
 - [ ] **2.4.1 Open-Meteo** (simple, no key): monthly history for each city in the seed file.
-- [ ] **2.4.2 REST Countries v5** (key): all countries via pagination (`limit=100`, step `offset`); log the monthly quota issue if you hit `403`.
+- [ ] **2.4.2 Wikidata, country facts**: population, area, capital and continent for `seeds/countries.csv`, looked up by Wikidata ID.
 - [ ] **2.4.3 OpenHolidays**: public holidays per country per year. *(Doesn't cover Greece, see section 14.)*
 - [ ] **2.4.4 Nominatim** (geocoding): resolve seed cities to coordinates and OSM ids, _with caching_, 1 request/second.
 - [ ] **2.4.5 Overpass** (attractions and transport points): one query of each kind per city; airports within 50 km, other transport within 10 km; respect the timeout and usage policy.
 - [ ] **2.4.6 Wikivoyage / Wikipedia**: summary, thumbnail and extract per city and per attraction with a QID or title.
-- [ ] **2.4.7 Wikidata**: attractions near each city by radius, limited to the types in `docs/scope.md` (look up their Wikidata IDs first).
+- [ ] **2.4.7 Wikidata, attractions** (extends the 2.4.2 connector): attractions near each city by radius, limited to the types in `docs/scope.md` (look up their Wikidata IDs first).
 - [ ] **2.4.8 Wikipedia Pageviews**: monthly views for the articles linked from 2.4.7.
 - [ ] Add `make ingest` with the first connector: runs ingestion for the seed cities. *(Moved from 0.7.)*
 - **Done when:** each connector writes valid bronze files for all seed cities and has at least one test.
@@ -688,8 +688,9 @@ Do them in order of value and simplicity; finish each (including a unit test usi
 | Risk                                                                                                               | Impact                          | Mitigation                                                                        |
 | ------------------------------------------------------------------------------------------------------------------ | ------------------------------- | --------------------------------------------------------------------------------- |
 | API deprecation or format change (already happened with REST Countries v1–v4)                                      | Pipeline silently loads nothing | Version pinning, status/body checks (2.2), schema drift (6.2)                     |
-| Rate limits and usage policies (Nominatim ~1 req/s; Overpass shared servers; REST Countries 429 above 20 req/10 s) | Blocked IP, failed runs         | Rate limiter, caching, small scope, descriptive User-Agent                        |
-| Free-plan limits (REST Countries `limit` ≤ 100, monthly cap, some fields 403)                                      | Missing data                    | Check actual responses early (Phase 1); fallback source (Wikidata)                |
+| Rate limits and usage policies (Nominatim ~1 req/s; Overpass shared servers; Wikimedia 200 req/min) | Blocked IP, failed runs         | Rate limiter, caching, small scope, descriptive User-Agent                        |
+| Terms that forbid storing data (happened with REST Countries v5)                                                   | Data must be deleted            | Read each source's terms before writing its connector (1.3)                       |
+| Heavy reliance on Wikidata (countries and attractions)                                                             | Two entities fail together      | Bronze keeps earlier answers; retries (2.2)                                       |
 | Licences (ODbL, CC-BY-SA, image licences)                                                                          | Legal or credit problems        | Track licence per record, attribution in README/app, link rather than copy images |
 | Poor entity matching                                                                                               | Duplicate or wrong attractions  | Measure precision on a manual sample (3.4)                                        |
 | Scope creep                                                                                                        | Never finishing                 | Finish phases 0–5 before any secondary task; keep the seed list small             |
@@ -740,5 +741,7 @@ The project is portfolio-ready when:
 | 2026-12-26 | 0.7: done. `make up`, `make down` and `make clean` added, README quick start written. `make ingest` moved to 2.4. |
 | 2026-12-26 | OpenTripMap replaced by Wikidata + Wikipedia Pageviews, because its sign-up is broken (`docs/decisions/002-wikidata-and-pageviews-for-attractions.md`). `OPENTRIPMAP_API_KEY` removed from `.env.example`; new connector tasks 2.4.7 and 2.4.8. |
 | 2026-12-26 | 0.3: done. REST Countries key works in Postman. |
-| 2026-12-26 | 1.1: Postman collection and environment added in `postman/`; all 15 requests verified live. Still to do: import and review in Postman. |
+| 2026-12-26 | 1.1: Postman collection and environment added in `postman/`; all 15 requests verified live. Reviewed in Postman, so 1.1 is done. |
+| 2026-12-26 | 1.2: 12 sample responses saved, with licences and an offline test. Found that REST Countries' terms forbid storing its data for more than 3 days; replacement to be decided. |
+| 2026-12-26 | Country facts moved from REST Countries to Wikidata (`docs/decisions/003-wikidata-for-country-facts.md`). Added `seeds/countries.csv` and a country sample, so 1.2 is done. `dim_country.region` became `continent`. `RESTCOUNTRIES_API_KEY` removed: no source needs a key. |
 | 2026-12-26 | Scope: attraction types agreed. Transport points (airports, stations, ferry terminals) added from OSM as `fact_transport_point`, with business question 6. Tested for Athens, Rhodes and Kiruna. |

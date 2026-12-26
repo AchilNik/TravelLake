@@ -1,0 +1,47 @@
+{
+    "type": "standard",
+    "title": "Athens",
+    "displaytitle": "<span lang=\"en\" dir=\"ltr\"><span class=\"mw-page-title-main\">Athens</span></span>",
+    "namespace": { "id": 0, "text": "" },
+    "wikibase_item": "Q1524",
+    "titles": {
+        "canonical": "Athens",
+        "normalized": "Athens",
+        "display": "<span lang=\"en\" dir=\"ltr\"><span class=\"mw-page-title-main\">Athens</span></span>"
+    },
+    "pageid": 1808,
+    "thumbnail": {
+        "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/The_Stoa_of_Attalus_in_Athens_%2850823740763%29.jpg/330px-The_Stoa_of_Attalus_in_Athens_%2850823740763%29.jpg?utm_source=en.wikivoyage.org&utm_campaign=api&utm_content=thumbnail",
+        "width": 330,
+        "height": 220
+    },
+    "originalimage": {
+        "source": "https://upload.wikimedia.org/wikipedia/commons/a/a4/The_Stoa_of_Attalus_in_Athens_%2850823740763%29.jpg?utm_source=en.wikivoyage.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+        "width": 3834,
+        "height": 2556
+    },
+    "lang": "en",
+    "dir": "ltr",
+    "revision": "5471564",
+    "tid": "5c9fcc55-001b-11f2-aedf-00e5c17214af",
+    "timestamp": "2026-12-25T04:26:32Z",
+    "description": "capital and largest city of Greece",
+    "description_source": "central",
+    "coordinates": { "lat": 37.9667, "lon": 23.7167 },
+    "content_urls": {
+        "desktop": {
+            "page": "https://en.wikivoyage.org/wiki/Athens",
+            "revisions": "https://en.wikivoyage.org/wiki/Athens?action=history",
+            "edit": "https://en.wikivoyage.org/wiki/Athens?action=edit",
+            "talk": "https://en.wikivoyage.org/wiki/Talk:Athens"
+        },
+        "mobile": {
+            "page": "https://en.wikivoyage.org/wiki/Athens",
+            "revisions": "https://en.wikivoyage.org/wiki/Special:History/Athens",
+            "edit": "https://en.wikivoyage.org/wiki/Athens?action=edit",
+            "talk": "https://en.wikivoyage.org/wiki/Talk:Athens"
+        }
+    },
+    "extract": "Athens is the capital city of Greece. It was the major cultural, political and religious centre of Classical Greece, a place that deeply influenced the course of Western civilization. But don't come expecting a philosopher's theme park; contemporary Athens is the gritty, graffiti-coated, fast-beating urban heart of the country, where modern Greek culture, business and social life flourish amidst ancient monuments.",
+    "extract_html": "<p><b>Athens</b> is the capital city of Greece. It was the major cultural, political and religious centre of Classical Greece, a place that deeply influenced the course of Western civilization. But don't come expecting a philosopher's theme park; contemporary Athens is the gritty, graffiti-coated, fast-beating urban heart of the country, where modern Greek culture, business and social life flourish amidst ancient monuments.</p>"
+}
