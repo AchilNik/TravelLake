@@ -282,12 +282,13 @@ TravelLake/
 
 ### 0.6 🔴 Define the project scope
 
-- [ ] Choose the initial list: **~10 countries and ~50 cities** (mix regions, include Greece). Put it in `seeds/cities.csv` with columns `city, country_iso2, lat, lon, wikidata_qid` (fill QIDs later if unknown).
-- [ ] Write 3–5 **business questions** the warehouse should answer, e.g.
+- [x] Choose the initial list: **~10 countries and ~50 cities** (mix regions, include Greece). Put it in `seeds/cities.csv` with columns `city, country_iso2, lat, lon, wikidata_qid` (fill QIDs later if unknown). *(2026-12-26: Europe only to start, 10 countries with 5 cities each; QIDs and coordinates from Wikidata)*
+- [x] Write 3–5 **business questions** the warehouse should answer: *(2026-12-26)*
     1. Which attractions are most popular per city and category?
     2. What is the best month to visit a city (weather, plus holidays)?
     3. Which cities have the most museums per capita (or per km²)?
     4. Which attractions are similar to a given one?
+    5. Which five cities are closest to a chosen city?
 - **Why:** scope keeps the project finishable and tells you which fields you need.
 - **Done when:** the seed file and the question list are in the repo (`docs/scope.md`).
 
@@ -374,7 +375,7 @@ Do them in order of value and simplicity; finish each (including a unit test usi
 
 - [ ] **2.4.1 Open-Meteo** (simple, no key): monthly history for each city in the seed file.
 - [ ] **2.4.2 REST Countries v5** (key): all countries via pagination (`limit=100`, step `offset`); log the monthly quota issue if you hit `403`.
-- [ ] **2.4.3 OpenHolidays**: public holidays per country per year.
+- [ ] **2.4.3 OpenHolidays**: public holidays per country per year. *(Doesn't cover Greece, see section 14.)*
 - [ ] **2.4.4 Nominatim** (geocoding): resolve seed cities to coordinates and OSM ids, _with caching_, 1 request/second.
 - [ ] **2.4.5 Overpass** (attractions): one query per city (bounding box or area); respect the timeout and usage policy.
 - [ ] **2.4.6 Wikivoyage / Wikipedia**: summary, thumbnail and extract per city and per attraction with a QID or title.
@@ -675,7 +676,9 @@ Do them in order of value and simplicity; finish each (including a unit test usi
 - [ ] Final **project name**: TravelLake or Atlas (or other)?
 - [ ] Gold database: **PostgreSQL** (recommended) or MySQL?
 - [ ] Spark in the main path from the start, or pandas/polars first and Spark later?
-- [ ] Which countries/cities are in scope (list in `seeds/cities.csv`)?
+- [x] Which countries/cities are in scope (list in `seeds/cities.csv`)? *(2026-12-26: 10 European countries, 50 cities; see `docs/scope.md`)*
+- [ ] Greek holidays: OpenHolidays doesn't list Greece. Add Nager.Date (no key; returned Greek holidays on 2026-12-26) as a second source? Check its terms first.
+- [ ] City population or area for business question 3: take it from Wikidata?
 - [ ] Dashboard tool: Metabase or Streamlit?
 - [ ] Will the repo be public from day one? (If so, double-check secrets before the first push.)
 - [ ] Is the MySQL project part of this pipeline (S4) or kept separate?
@@ -704,3 +707,4 @@ The project is portfolio-ready when:
 | 2026-12-21 | File created. Stack agreed: MinIO + Parquet + PostgreSQL; REST Countries moved to v5 (key required). |
 | 2026-12-22 | 0.1: done (folder structure, MIT licence). 0.2: `.gitignore` added (incl. `CLAUDE.md`, `.claude/`). Added `.gitattributes` forcing LF, because all commands run from WSL. Commits use the GitHub noreply email. `.env.example` added, local `.env` created; gitleaks hook deferred to 0.4. `explanation.md` added as a git-ignored personal study guide. 0.3: REST Countries key obtained; OpenTripMap blocked (500 error on verification email resend). 0.4: done with uv, Python 3.12, `requests` + `pandas`; first Makefile targets and an environment smoke test. 0.2: gitleaks pre-commit hook added and tested with a fake key; existing history scanned, no leaks. |
 | 2026-12-26 | 0.5: done. `docker-compose.yml` with RustFS 1.1.0 and PostgreSQL 17. RustFS replaces MinIO, whose repo is archived and whose images can no longer be pulled (`docs/decisions/001-rustfs-for-object-storage.md`). `MINIO_*` variables renamed to `S3_*`. |
+| 2026-12-26 | 0.6: done. `seeds/cities.csv` (10 European countries, 50 cities), `docs/scope.md` and an offline seed test. Added business question 5 (five closest cities). Found that OpenHolidays doesn't cover Greece. |
