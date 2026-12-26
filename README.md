@@ -1,9 +1,20 @@
 # TravelLake
 TravelLake is an end-to-end data engineering pipeline that ingests travel data from public APIs into a data lake (S3-compatible storage/Parquet), unifies it with Spark, and serves a PostgreSQL star schema, orchestrated with Airflow and tested with dbt.
 
+## Quick start
+
+You need Docker with Compose, [uv](https://docs.astral.sh/uv/), Make and Git, on Linux or WSL.
+
+1. `make install`: set up Python and the packages.
+2. `cp .env.example .env`, then fill in `POSTGRES_USER`, `POSTGRES_PASSWORD`, `S3_ACCESS_KEY` and `S3_SECRET_KEY` with values of your choice.
+3. `make up`: start the data lake and the database.
+4. `make test`: run the tests.
+
+`make down` stops the services and keeps the data. `make help` lists every command. The ingestion pipeline is still being built; see [TODO.md](TODO.md) for progress.
+
 ## Local addresses
 
-Copy `.env.example` to `.env`, fill in the credentials, then start the services with `docker compose up -d`. They are reachable only from your own computer.
+The services run after `make up` and are reachable only from your own computer.
 
 | Service | Address | Open with | Login (from `.env`) |
 |---|---|---|---|

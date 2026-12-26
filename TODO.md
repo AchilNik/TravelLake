@@ -294,7 +294,7 @@ TravelLake/
 
 ### 0.7 🟠 Makefile with common commands
 
-- [ ] Targets: `install`, `up`, `down`, `lint`, `test`, `ingest`, `clean`.
+- [x] Targets: `install`, `up`, `down`, `lint`, `test`, `clean`. *(2026-12-26; `ingest` moved to 2.4, because there is nothing to run yet)*
 - **Done when:** a newcomer can run the project from the README using only `make` commands.
 
 ---
@@ -380,6 +380,7 @@ Do them in order of value and simplicity; finish each (including a unit test usi
 - [ ] **2.4.5 Overpass** (attractions): one query per city (bounding box or area); respect the timeout and usage policy.
 - [ ] **2.4.6 Wikivoyage / Wikipedia**: summary, thumbnail and extract per city and per attraction with a QID or title.
 - [ ] **2.4.7 OpenTripMap** (key): attractions near each city, plus detail for the top N.
+- [ ] Add `make ingest` with the first connector: runs ingestion for the seed cities. *(Moved from 0.7.)*
 - **Done when:** each connector writes valid bronze files for all seed cities and has at least one test.
 
 ### 2.5 🔴 Incremental loading and idempotency
@@ -708,3 +709,4 @@ The project is portfolio-ready when:
 | 2026-12-22 | 0.1: done (folder structure, MIT licence). 0.2: `.gitignore` added (incl. `CLAUDE.md`, `.claude/`). Added `.gitattributes` forcing LF, because all commands run from WSL. Commits use the GitHub noreply email. `.env.example` added, local `.env` created; gitleaks hook deferred to 0.4. `explanation.md` added as a git-ignored personal study guide. 0.3: REST Countries key obtained; OpenTripMap blocked (500 error on verification email resend). 0.4: done with uv, Python 3.12, `requests` + `pandas`; first Makefile targets and an environment smoke test. 0.2: gitleaks pre-commit hook added and tested with a fake key; existing history scanned, no leaks. |
 | 2026-12-26 | 0.5: done. `docker-compose.yml` with RustFS 1.1.0 and PostgreSQL 17. RustFS replaces MinIO, whose repo is archived and whose images can no longer be pulled (`docs/decisions/001-rustfs-for-object-storage.md`). `MINIO_*` variables renamed to `S3_*`. |
 | 2026-12-26 | 0.6: done. `seeds/cities.csv` (10 European countries, 50 cities), `docs/scope.md` and an offline seed test. Added business question 5 (five closest cities). Found that OpenHolidays doesn't cover Greece. |
+| 2026-12-26 | 0.7: done. `make up`, `make down` and `make clean` added, README quick start written. `make ingest` moved to 2.4. |
