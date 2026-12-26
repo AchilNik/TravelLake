@@ -28,7 +28,7 @@ flowchart LR
     subgraph SRC["Sources (public APIs)"]
         OSM["OpenStreetMap\nOverpass + Nominatim\n(no key)"]
         WV["Wikivoyage / Wikipedia\nREST (no key)"]
-        OTM["OpenTripMap\n(free key)"]
+        WD["Wikidata + Wikipedia Pageviews\n(no key)"]
         RC["REST Countries v5\n(free key)"]
         OM["Open-Meteo\n(no key)"]
         OH["OpenHolidays\n(no key)"]
@@ -57,7 +57,7 @@ flowchart LR
 
     OSM --> T1
     WV --> T1
-    OTM --> T1
+    WD --> T1
     RC --> T1
     OM --> T1
     OH --> T1
@@ -199,7 +199,8 @@ TravelLake/
 │   └── connectors/
 │       ├── osm.py
 │       ├── wikivoyage.py
-│       ├── opentripmap.py
+│       ├── wikidata.py
+│       ├── wikimedia_pageviews.py
 │       ├── rest_countries.py
 │       ├── open_meteo.py
 │       └── open_holidays.py
@@ -231,6 +232,7 @@ TravelLake/
 | Orchestration           | Apache Airflow                                                             | Most requested scheduler in job postings                  | Proposed          |
 | Transform               | PySpark (silver), dbt (gold)                                               | Matches typical DE stacks                                 | Proposed          |
 | Join key across sources | Wikidata QID, plus ISO alpha-2 for countries, plus coordinates as fallback | Needed for entity resolution                              | Proposed          |
+| Attraction popularity   | Wikidata + Wikipedia Pageviews (was OpenTripMap)                           | OpenTripMap sign-up is broken; see ADR 002                | Agreed            |
 | Images                  | Store URL + licence + author, do not copy files                            | Avoids redistribution/licence issues                      | Proposed          |
 | Project name            | **TravelLake** (alt: Atlas)                                                | Descriptive for recruiters                                | Open              |
 
@@ -258,12 +260,12 @@ TravelLake/
 
 ### 0.3 🔴 Create accounts and get API keys
 
-- [x] **REST Countries v5**: sign up at restcountries.com and generate a key. (v1–v4 are deprecated and return `countries.version_deprecated`.) *(2026-12-22; key in `.env`, not yet tested with a request)*
-- [!] **OpenTripMap**: register at dev.opentripmap.com and get a key. *(Blocked 2026-12-22: verification email resend fails with `POST https://dev.opentripmap.org/email/resend 500 (Internal Server Error)`. Retry later. Not blocking: OpenTripMap is the last connector (2.4.7), and the other sources are enough for the 5-source goal.)*
-- [~] Put both keys in `.env`. *(REST Countries done; OpenTripMap blocked.)*
-- [ ] Skip anything that asks for a credit card, and note it here if so.
-- **Why:** these are the only two keyed sources; the rest need no key (verify in Postman, see 1.1).
-- **Done when:** both keys work in a Postman request (a `200` response, not `401`/`403`).
+- [x] **REST Countries v5**: sign up at restcountries.com and generate a key. (v1–v4 are deprecated and return `countries.version_deprecated`.) *(2026-12-22; key tested in Postman 2026-12-26)*
+- [x] ~~**OpenTripMap**: get a key.~~ *(Dropped 2026-12-26: its sign-up kept failing with a `500` error. Replaced by Wikidata + Wikipedia Pageviews, which need no key; see `docs/decisions/002-wikidata-and-pageviews-for-attractions.md`.)*
+- [x] Put the REST Countries key in `.env`. *(2026-12-22)*
+- [x] Skip anything that asks for a credit card, and note it here if so. *(None did.)*
+- **Why:** this is the only keyed source; the rest need no key (verify in Postman, see 1.1).
+- **Done when:** the key works in a Postman request (a `200` response, not `401`/`403`).
 
 ### 0.4 🔴 Python environment
 
@@ -305,7 +307,7 @@ TravelLake/
 
 ### 1.1 🔴 Build a Postman collection per source
 
-- [ ] Create a collection **TravelLake** with environment variables: `{{restcountries_key}}`, `{{opentripmap_key}}`, base URLs per source.
+- [ ] Create a collection **TravelLake** with environment variables: `{{restcountries_key}}`, base URLs per source.
 - [ ] Add at least these requests (verify each URL against the live docs, since APIs change):
     - **REST Countries v5** (key required): `https://api.restcountries.com/countries/v5/codes.alpha_2/GR?pretty=1` with a Bearer token. Also test list-all with `limit` and `offset`, and `response_fields`.
     - **Open-Meteo**: forecast and the historical archive endpoint (latitude, longitude, dates, daily variables).
@@ -313,7 +315,8 @@ TravelLake/
     - **Overpass**: `POST https://overpass-api.de/api/interpreter` with a `tourism=attraction` query for one city. Keep a small `out` limit while testing.
     - **Wikivoyage / Wikipedia**: `page/summary/{title}` and the full-extract endpoint.
     - **OpenHolidays**: `Countries` and `PublicHolidays` for one country and year.
-    - **OpenTripMap** (key required): places by radius around a city, then place detail by `xid`.
+    - **Wikidata** (SPARQL): attractions within a radius of a city, with types, image and number of Wikipedia languages. Try a small city too (e.g. Kiruna), and draft the list of allowed types.
+    - **Wikipedia Pageviews**: monthly views for one article. Look up the current rate limits.
 - **Done when:** every request returns `200` with real data, and you can explain each one.
 
 ### 1.2 🔴 Save sample responses
@@ -332,13 +335,13 @@ TravelLake/
 ### 1.4 🔴 Decide join keys and the unified entities
 
 - [ ] List the entities: **Country**, **City**, **Attraction**, **Category**, **WeatherMonthly**, **Holiday**.
-- [ ] For each entity decide the canonical key: Country = ISO alpha-2; City = Wikidata QID (fallback: name + country + coordinates); Attraction = Wikidata QID when present, otherwise the OSM id or the OpenTripMap `xid`.
+- [ ] For each entity decide the canonical key: Country = ISO alpha-2; City = Wikidata QID (fallback: name + country + coordinates); Attraction = Wikidata QID when present, otherwise the OSM id.
 - [ ] Check how often attractions actually have a Wikidata QID in your sample data. This decides how hard the matching in Phase 3 is.
 - **Done when:** `docs/data_dictionary.md` has the entity list, the keys, and a source-to-field mapping table.
 
 ### 1.5 🟠 Check image availability
 
-- [ ] In your samples, note which sources return images or image links (Wikipedia thumbnail, OpenTripMap preview, OSM `image` / `wikimedia_commons` tags) and under which licences.
+- [ ] In your samples, note which sources return images or image links (Wikipedia thumbnail, Wikidata image property, OSM `image` / `wikimedia_commons` tags) and under which licences.
 - **Done when:** `docs/sources.md` has an "images" paragraph per source (details in Secondary task S1).
 
 ---
@@ -379,7 +382,8 @@ Do them in order of value and simplicity; finish each (including a unit test usi
 - [ ] **2.4.4 Nominatim** (geocoding): resolve seed cities to coordinates and OSM ids, _with caching_, 1 request/second.
 - [ ] **2.4.5 Overpass** (attractions): one query per city (bounding box or area); respect the timeout and usage policy.
 - [ ] **2.4.6 Wikivoyage / Wikipedia**: summary, thumbnail and extract per city and per attraction with a QID or title.
-- [ ] **2.4.7 OpenTripMap** (key): attractions near each city, plus detail for the top N.
+- [ ] **2.4.7 Wikidata**: attractions near each city by radius, limited to a list of allowed types (museum, monument, temple, ...).
+- [ ] **2.4.8 Wikipedia Pageviews**: monthly views for the articles linked from 2.4.7.
 - [ ] Add `make ingest` with the first connector: runs ingestion for the seed cities. *(Moved from 0.7.)*
 - **Done when:** each connector writes valid bronze files for all seed cities and has at least one test.
 
@@ -411,7 +415,7 @@ Do them in order of value and simplicity; finish each (including a unit test usi
 ### 3.2 🔴 Flatten each source into a typed table
 
 - [ ] Per source, write a job: parse JSON, **flatten nested fields**, select needed columns, cast types, parse dates, keep `source`, `source_record_id`, `fetched_at`.
-- Target tables: `silver.countries`, `silver.cities`, `silver.attractions_osm`, `silver.attractions_otm`, `silver.guides_wikivoyage`, `silver.weather_monthly`, `silver.holidays`.
+- Target tables: `silver.countries`, `silver.cities`, `silver.attractions_osm`, `silver.attractions_wikidata`, `silver.pageviews_monthly`, `silver.guides_wikivoyage`, `silver.weather_monthly`, `silver.holidays`.
 - [ ] Write as Parquet **partitioned** (e.g. by `source` / `country_iso2`).
 - **Done when:** every silver table exists, has an explicit schema, and loads in a notebook for inspection.
 
@@ -428,14 +432,15 @@ Do them in order of value and simplicity; finish each (including a unit test usi
 - [ ] Rule 1: match on Wikidata QID when both sides have one.
 - [ ] Rule 2: otherwise match on **normalised name + distance** (e.g. same name within 150 m, or fuzzy name similarity above a threshold and within 300 m).
 - [ ] Store the match method and a confidence score per link in `silver.attraction_links`.
+- [ ] Use pairs that share a QID as known answers to test rule 2 (hide the QID, then check whether name + distance finds the same pair).
 - [ ] Review a random sample of 50 matches by hand; record precision and the false-positive cases in `docs/entity_resolution.md`.
 - **Why:** this is the best "real data engineering" talking point in the project.
-- **Done when:** the same real-world attraction from OSM and OpenTripMap produces **one** unified record, with measured match quality.
+- **Done when:** the same real-world attraction from OSM and Wikidata produces **one** unified record, with measured match quality.
 
 ### 3.5 🔴 Deduplication and survivorship
 
 - [ ] Within a source, deduplicate by `source_record_id` keeping the latest `fetched_at`.
-- [ ] Across sources, define **survivorship rules** per field (e.g. name from Wikidata, coordinates from OSM, description from Wikivoyage, popularity from OpenTripMap).
+- [ ] Across sources, define **survivorship rules** per field (e.g. name from Wikidata, coordinates from OSM, description from Wikivoyage, popularity from Wikidata language count and Pageviews).
 - **Done when:** `silver.attractions` has one row per unified attraction, with the lineage of each field documented.
 
 ### 3.6 🟠 Data contracts and quarantine
@@ -589,7 +594,7 @@ Do them in order of value and simplicity; finish each (including a unit test usi
 
 ### 8.3 🟠 Licences and attribution
 
-- [ ] Add a `DATA_LICENSES.md` listing each source, its licence (OSM: ODbL; Wikivoyage: CC-BY-SA; others per their terms) and required attribution text.
+- [ ] Add a `DATA_LICENSES.md` listing each source, its licence (OSM: ODbL; Wikivoyage: CC-BY-SA; Wikidata and Pageviews: CC0; others per their terms) and required attribution text.
 - [ ] Show attribution wherever data or images are displayed.
 - **Done when:** every source is listed with a link to its terms.
 
@@ -679,6 +684,7 @@ Do them in order of value and simplicity; finish each (including a unit test usi
 - [ ] Spark in the main path from the start, or pandas/polars first and Spark later?
 - [x] Which countries/cities are in scope (list in `seeds/cities.csv`)? *(2026-12-26: 10 European countries, 50 cities; see `docs/scope.md`)*
 - [ ] Greek holidays: OpenHolidays doesn't list Greece. Add Nager.Date (no key; returned Greek holidays on 2026-12-26) as a second source? Check its terms first.
+- [ ] Popularity: how do we combine language count and page views into `popularity_score`, and do we also keep monthly views as their own fact table?
 - [ ] City population or area for business question 3: take it from Wikidata?
 - [ ] Dashboard tool: Metabase or Streamlit?
 - [ ] Will the repo be public from day one? (If so, double-check secrets before the first push.)
@@ -710,3 +716,5 @@ The project is portfolio-ready when:
 | 2026-12-26 | 0.5: done. `docker-compose.yml` with RustFS 1.1.0 and PostgreSQL 17. RustFS replaces MinIO, whose repo is archived and whose images can no longer be pulled (`docs/decisions/001-rustfs-for-object-storage.md`). `MINIO_*` variables renamed to `S3_*`. |
 | 2026-12-26 | 0.6: done. `seeds/cities.csv` (10 European countries, 50 cities), `docs/scope.md` and an offline seed test. Added business question 5 (five closest cities). Found that OpenHolidays doesn't cover Greece. |
 | 2026-12-26 | 0.7: done. `make up`, `make down` and `make clean` added, README quick start written. `make ingest` moved to 2.4. |
+| 2026-12-26 | OpenTripMap replaced by Wikidata + Wikipedia Pageviews, because its sign-up is broken (`docs/decisions/002-wikidata-and-pageviews-for-attractions.md`). `OPENTRIPMAP_API_KEY` removed from `.env.example`; new connector tasks 2.4.7 and 2.4.8. |
+| 2026-12-26 | 0.3: done. REST Countries key works in Postman. |

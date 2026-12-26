@@ -30,7 +30,11 @@ The mix covers southern, western, central and northern Europe, large capitals an
 
 Question 5 compares only the cities in our list and uses straight-line distance, not travel distance or time.
 
+## How we measure popularity
+Question 1 uses two signals: how many Wikipedia languages cover an attraction (from Wikidata) and how often its article is read each month (Wikipedia Pageviews). How they combine into one score is still open.
+
+This measures online interest, not visitor numbers, and favours internationally famous places. See [decision 002](decisions/002-wikidata-and-pageviews-for-attractions.md).
+
 ## Known gaps
 - **Greek holidays (question 2):** OpenHolidays does not list Greece (checked 2026-12-26). Another source is needed for it.
-- **Popularity (question 1):** the score is planned to come from OpenTripMap, whose sign-up is currently blocked.
 - **City population or area (question 3):** no planned source or `dim_city` column provides it yet. Wikidata is a candidate.
