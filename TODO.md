@@ -26,7 +26,7 @@
 ```mermaid
 flowchart LR
     subgraph SRC["Sources (public APIs)"]
-        OSM["OpenStreetMap\nOverpass + Nominatim\n(no key)"]
+        OSM["OpenStreetMap\nOverpass\n(no key)"]
         WV["Wikivoyage / Wikipedia\nREST (no key)"]
         WD["Wikidata\nattractions + country facts\n(no key)"]
         PV["Wikipedia Pageviews\n(no key)"]
@@ -327,10 +327,9 @@ TravelLake/
 
 ### 1.1 🔴 Build a Postman collection per source
 
-- [x] Create a collection **TravelLake** with environment variables: base URLs per source. *(2026-12-26: `postman/`, 13 requests; also `{{contact_email}}`, `{{lat}}`, `{{lon}}`)*
-- [x] Add at least these requests (verify each URL against the live docs, since APIs change): *(2026-12-26: all 13 returned `200` from a script)*
+- [x] Create a collection **TravelLake** with environment variables: base URLs per source. *(2026-12-26: `postman/`, 12 requests; also `{{contact_email}}`, `{{lat}}`, `{{lon}}`)*
+- [x] Add at least these requests (verify each URL against the live docs, since APIs change): *(2026-12-26: all 12 returned `200` from a script)*
     - **Open-Meteo**: forecast and the historical archive endpoint (latitude, longitude, dates, daily variables).
-    - **Nominatim**: `search?q=Athens,Greece&format=json`. Set a `User-Agent` header with your project name and email. Max about 1 request/second.
     - **Overpass**: `POST https://overpass-api.de/api/interpreter` with a `tourism=attraction` query for one city. Keep a small `out` limit while testing. A second query gets transport points.
     - **Wikivoyage / Wikipedia**: `page/summary/{title}` and the full-extract endpoint.
     - **OpenHolidays**: `Countries` and `PublicHolidays` for one country and year.
@@ -342,7 +341,7 @@ TravelLake/
 
 ### 1.2 🔴 Save sample responses
 
-- [x] Save one real response per endpoint in `samples/` (e.g. `samples/osm_athens_attractions.json`). *(2026-12-26: 13 files, licences in `samples/README.md`)*
+- [x] Save one real response per endpoint in `samples/` (e.g. `samples/osm_athens_attractions.json`). *(2026-12-26: 12 files, licences in `samples/README.md`)*
 - [x] Remove anything sensitive (keys never appear in bodies, but check). *(2026-12-26: no key or contact email found)*
 - **Why:** they become test fixtures and README material.
 - **Done when:** `samples/` has one file per endpoint used.
@@ -350,7 +349,7 @@ TravelLake/
 ### 1.3 🔴 Profile every source
 
 - [x] For each source fill a section in `docs/sources.md`: purpose, auth, base URL and version, rate limits, pagination, key fields, **unique identifiers**, nullable fields, languages, update frequency, **licence and attribution requirement**.
-- [x] Note surprises (e.g. in Wikidata, `NL` is the whole Kingdom of the Netherlands), and check each source's terms on **storing** data. *(2026-12-26: all seven services allow it)*
+- [x] Note surprises (e.g. in Wikidata, `NL` is the whole Kingdom of the Netherlands), and check each source's terms on **storing** data. *(2026-12-26: all services we use allow it)*
 - **Done when:** all sources are documented and you know what you can and can't rely on.
 
 ### 1.4 🔴 Decide join keys and the unified entities
@@ -399,8 +398,8 @@ Do them in order of value and simplicity; finish each (including a unit test usi
 
 - [ ] **2.4.1 Open-Meteo** (simple, no key): monthly history for each city in the seed file. Long date ranges count as several calls, so limit by cost, not by number of requests.
 - [ ] **2.4.2 Wikidata, country facts**: population, area, capital and continent for `seeds/countries.csv`, looked up by Wikidata ID.
-- [ ] **2.4.3 OpenHolidays**: public holidays per country per year. *(Doesn't cover Greece, see section 14.)*
-- [ ] **2.4.4 Nominatim** (geocoding): resolve seed cities to coordinates and OSM ids, _with caching_, 1 request/second (4 per minute if scheduled). *(May be dropped, see section 14.)*
+- [ ] **2.4.3 OpenHolidays**: public holidays per country per year. *(Doesn't cover Greece: add `seeds/holidays_gr.csv` from an official source, with a test that fails when the current year is missing.)*
+- [x] ~~**2.4.4 Nominatim** (geocoding)~~ *(Dropped 2026-12-26: `seeds/cities.csv` already has coordinates and Wikidata IDs.)*
 - [ ] **2.4.5 Overpass** (attractions and transport points): one query of each kind per city; airports within 50 km, other transport within 10 km; respect the timeout and usage policy.
 - [ ] **2.4.6 Wikivoyage / Wikipedia**: summary, thumbnail and extract per city and per attraction with a QID or title.
 - [ ] **2.4.7 Wikidata, attractions** (extends the 2.4.2 connector): attractions near each city by radius, limited to the types in `docs/scope.md` (look up their Wikidata IDs first).
@@ -688,7 +687,7 @@ Do them in order of value and simplicity; finish each (including a unit test usi
 | Risk                                                                                                               | Impact                          | Mitigation                                                                        |
 | ------------------------------------------------------------------------------------------------------------------ | ------------------------------- | --------------------------------------------------------------------------------- |
 | API deprecation or format change (already happened with REST Countries v1–v4)                                      | Pipeline silently loads nothing | Version pinning, status/body checks (2.2), schema drift (6.2)                     |
-| Rate limits and usage policies (Nominatim ~1 req/s; Overpass shared servers; Wikimedia 200 req/min) | Blocked IP, failed runs         | Rate limiter, caching, small scope, descriptive User-Agent                        |
+| Rate limits and usage policies (Overpass shared servers; Wikimedia 200 req/min) | Blocked IP, failed runs         | Rate limiter, caching, small scope, descriptive User-Agent                        |
 | Terms that forbid storing data (happened with REST Countries v5)                                                   | Data must be deleted            | Read each source's terms before writing its connector (1.3)                       |
 | Heavy reliance on Wikidata (countries and attractions)                                                             | Two entities fail together      | Bronze keeps earlier answers; retries (2.2)                                       |
 | Licences (ODbL, CC-BY-SA, image licences)                                                                          | Legal or credit problems        | Track licence per record, attribution in README/app, link rather than copy images |
@@ -706,8 +705,7 @@ Do them in order of value and simplicity; finish each (including a unit test usi
 - [ ] Gold database: **PostgreSQL** (recommended) or MySQL?
 - [ ] Spark in the main path from the start, or pandas/polars first and Spark later?
 - [x] Which countries/cities are in scope (list in `seeds/cities.csv`)? *(2026-12-26: 10 European countries, 50 cities; see `docs/scope.md`)*
-- [ ] Greek holidays: OpenHolidays doesn't list Greece. Add Nager.Date as a second source? Its terms allow non-profit projects but don't mention storing data. Alternative: a small seed file of Greek holidays.
-- [ ] Drop Nominatim (2.4.4)? The seed file already has coordinates and Wikidata IDs, and its policy discourages regular scripted use.
+- [x] Greek holidays: OpenHolidays doesn't list Greece. *(2026-12-26: use a small seed file, built in 2.4.3; Nager.Date's terms don't mention storing data)*
 - [ ] Popularity: how do we combine language count and page views into `popularity_score`, and do we also keep monthly views as their own fact table?
 - [ ] City population or area for business question 3: take it from Wikidata?
 - [ ] Dashboard tool: Metabase or Streamlit?
@@ -746,4 +744,5 @@ The project is portfolio-ready when:
 | 2026-12-26 | 1.2: 12 sample responses saved, with licences and an offline test. Found that REST Countries' terms forbid storing its data for more than 3 days; replacement to be decided. |
 | 2026-12-26 | Country facts moved from REST Countries to Wikidata (`docs/decisions/003-wikidata-for-country-facts.md`). Added `seeds/countries.csv` and a country sample, so 1.2 is done. `dim_country.region` became `continent`. `RESTCOUNTRIES_API_KEY` removed: no source needs a key. |
 | 2026-12-26 | 1.3: done. `docs/sources.md` profiles all seven services; all allow storing data. New open question: is Nominatim needed? |
+| 2026-12-26 | Nominatim dropped: the seed file already has the coordinates. Its Postman request and sample are removed. Greek holidays will come from a seed file (2.4.3). |
 | 2026-12-26 | Scope: attraction types agreed. Transport points (airports, stations, ferry terminals) added from OSM as `fact_transport_point`, with business question 6. Tested for Athens, Rhodes and Kiruna. |

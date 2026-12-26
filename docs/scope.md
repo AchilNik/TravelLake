@@ -54,5 +54,5 @@ Question 1 uses two signals: how many Wikipedia languages cover an attraction (f
 This measures online interest, not visitor numbers, and favours internationally famous places. See [decision 002](decisions/002-wikidata-and-pageviews-for-attractions.md).
 
 ## Known gaps
-- **Greek holidays (question 2):** OpenHolidays does not list Greece (checked 2026-12-26). Another source is needed for it.
+- **Greek holidays (question 2):** OpenHolidays does not list Greece (checked 2026-12-26). They will come from a small seed file that needs new dates each year.
 - **City population or area (question 3):** no planned source or `dim_city` column provides it yet. Wikidata is a candidate.

@@ -10,7 +10,6 @@ SAMPLE_FILES = sorted(SAMPLES_DIR.glob("*.json"))
 
 # Every source we store must have at least one saved response
 EXPECTED_PREFIXES = [
-    "nominatim",
     "open_holidays",
     "open_meteo",
     "osm",

@@ -9,7 +9,6 @@ This is our reading of the terms for a small, non-commercial project, not legal 
 | Source | We use it for | Key | Main limit | Data licence | May we store it? |
 |---|---|---|---|---|---|
 | [Overpass (OSM)](#overpass-openstreetmap) | Attractions, transport points | No | 1 connection for scripts | ODbL 1.0 | Yes |
-| [Nominatim (OSM)](#nominatim-openstreetmap) | City name to coordinates | No | 1 request/second; 4/minute if scheduled | ODbL 1.0 | Yes, caching is required |
 | [Wikidata](#wikidata) | Attractions, country facts, IDs | No | 60 s query time per minute | CC0 | Yes |
 | [Wikipedia and Wikivoyage](#wikipedia-and-wikivoyage) | Descriptions, guides, image links | No | 200 requests/minute | CC BY-SA 4.0 (text) | Yes |
 | [Wikipedia Pageviews](#wikipedia-pageviews) | Popularity | No | 200 requests/minute | CC0 | Yes |
@@ -40,20 +39,6 @@ This is our reading of the terms for a small, non-commercial project, not legal 
 - **Attribution:** "© OpenStreetMap contributors", linked to <https://www.openstreetmap.org/copyright>.
 - **Fallback:** downloadable country extracts (e.g. Geofabrik) if the service becomes unavailable or we need more data.
 - **Terms:** [FOSSGIS terms](https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/), [usage guideline](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html)
-
-## Nominatim (OpenStreetMap)
-
-- **Purpose:** turn a city name into coordinates and an OSM ID.
-- **Endpoint:** `GET https://nominatim.openstreetmap.org/search`
-- **Limits:** at most 1 request per second, on one thread and one machine. Scripts run at regular intervals: **4 requests per minute**.
-- **Rules:** results must be cached. Repeating the same query can get us blocked. Systematic queries, such as fetching all places in an area, are forbidden.
-- **Pagination:** none; `limit` sets the number of results.
-- **Identifier:** `osm_type` + `osm_id`. Do not store `place_id` as a key: it is internal to the server.
-- **Key fields:** `lat` and `lon` (sent as text), `name`, `display_name`, `importance`, `boundingbox`.
-- **Languages:** local names by default (`Αθήνα`); ask for English with `accept-language=en`.
-- **Do we need it?** `seeds/cities.csv` already has coordinates and Wikidata IDs. See the open question in `TODO.md`.
-- **Attribution:** as for Overpass.
-- **Terms:** [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/)
 
 ## Wikidata
 
@@ -128,7 +113,7 @@ This is our reading of the terms for a small, non-commercial project, not legal 
 - **Key fields:** `startDate`, `endDate`, `type`, `name` (a list with one entry per language), `nationwide`, `subdivisions`.
 - **Languages:** choose with `languageIsoCode`.
 - **Watch out:**
-  - Greece is not covered; our other nine countries are.
+  - Greece is not covered; our other nine countries are. Greek holidays will come from a seed file.
   - Many holidays are regional: 12 of Italy's 23 entries for 2026. A national calendar must filter on `nationwide`.
 - **Attribution:** "OpenHolidays API", linked, with the ODbL licence.
 - **Terms:** [data licence](https://github.com/openpotato/openholidaysapi.data/blob/main/LICENSE)
@@ -138,8 +123,6 @@ This is our reading of the terms for a small, non-commercial project, not legal 
 | Source | Why |
 |---|---|
 | OpenTripMap | Sign-up is broken ([decision 002](decisions/002-wikidata-and-pageviews-for-attractions.md)) |
+| Nominatim | `seeds/cities.csv` already has the coordinates and IDs it would give us |
+| Nager.Date | Has Greek holidays, but its [terms](https://nagerholidays.com/legal/termsofservice) do not say whether we may store the data |
 | REST Countries | Terms forbid storing the data ([decision 003](decisions/003-wikidata-for-country-facts.md)) |
-
-## Candidate: Nager.Date (Greek holidays)
-
-It returns Greek holidays without a key. Its [terms](https://nagerholidays.com/legal/termsofservice) allow private and non-profit projects, ask for sponsorship for commercial use, and forbid using the data to run a holiday portal. They do not mention storing data or name a licence for it. Not decided yet; see `TODO.md`.

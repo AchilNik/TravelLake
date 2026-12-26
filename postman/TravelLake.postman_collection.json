@@ -125,59 +125,6 @@
       ]
     },
     {
-      "name": "Nominatim",
-      "item": [
-        {
-          "name": "Search a city",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "User-Agent",
-                "value": "TravelLake/0.1 ({{contact_email}})"
-              }
-            ],
-            "url": {
-              "raw": "{{nominatim_url}}/search?q=Athens,Greece&format=json&limit=1",
-              "host": [
-                "{{nominatim_url}}"
-              ],
-              "path": [
-                "search"
-              ],
-              "query": [
-                {
-                  "key": "q",
-                  "value": "Athens,Greece"
-                },
-                {
-                  "key": "format",
-                  "value": "json"
-                },
-                {
-                  "key": "limit",
-                  "value": "1"
-                }
-              ]
-            },
-            "description": "City name to coordinates and OSM id. Maximum 1 request per second."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('body is JSON', () => pm.response.json());"
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
       "name": "Overpass",
       "item": [
         {

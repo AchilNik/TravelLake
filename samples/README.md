@@ -4,7 +4,7 @@ One real response per API request in [`postman/`](../postman/), saved unchanged 
 
 | Files | Source | Licence |
 |---|---|---|
-| `osm_*`, `nominatim_*` | © OpenStreetMap contributors (Overpass, Nominatim) | [ODbL 1.0](https://www.openstreetmap.org/copyright) |
+| `osm_*` | © OpenStreetMap contributors (Overpass) | [ODbL 1.0](https://www.openstreetmap.org/copyright) |
 | `wikidata_*` | Wikidata | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `wikipedia_*` | Wikipedia: [Parthenon](https://en.wikipedia.org/wiki/Parthenon) and its contributors | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | `wikivoyage_*` | Wikivoyage: [Athens](https://en.wikivoyage.org/wiki/Athens) and its contributors | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
