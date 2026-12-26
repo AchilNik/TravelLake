@@ -3,7 +3,7 @@
 .env.*
 !.env.example
 
-# --- Local data (lives in MinIO / Postgres, not in git) ---
+# --- Local data (lives in RustFS / Postgres, not in git) ---
 data/
 _state/
 silver_rejects/

@@ -4,7 +4,7 @@
 [project]
 name = "travellake"
 version = "0.1.0"
-description = "Travel-data pipeline: public APIs -> MinIO data lake -> PostgreSQL star schema"
+description = "Travel-data pipeline: public APIs -> data lake -> PostgreSQL star schema"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12,<3.13"

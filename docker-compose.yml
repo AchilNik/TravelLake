@@ -1,0 +1,82 @@
+# Local services for TravelLake. Start: `docker compose up -d`, stop: `docker compose down`.
+# Credentials come from `.env`; `${VAR:?message}` stops with that message if one is missing.
+# Ports are bound to 127.0.0.1, so only this computer can reach them.
+
+name: travellake
+
+services:
+  # Data lake (bronze and silver): file storage that speaks the S3 API
+  storage:
+    image: rustfs/rustfs:1.1.0
+    environment:
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: 0.0.0.0:9000
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_CONSOLE_ADDRESS: 0.0.0.0:9001
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY in .env}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY in .env}
+    ports:
+      - "127.0.0.1:9000:9000" # S3 API, used by our code
+      - "127.0.0.1:9001:9001" # web console: http://localhost:9001/rustfs/console/
+    volumes:
+      - storage_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--max-time", "5", "http://127.0.0.1:9000/health/ready"]
+      interval: 10s
+      timeout: 6s
+      retries: 6
+      start_period: 20s
+    restart: unless-stopped
+
+  # One-off job: creates the buckets once storage is healthy, then exits
+  storage-init:
+    image: amazon/aws-cli:2.44.8
+    depends_on:
+      storage:
+        condition: service_healthy
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY in .env}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY in .env}
+      AWS_DEFAULT_REGION: us-east-1 # S3 clients require a region; RustFS uses this default
+      AWS_ENDPOINT_URL: http://storage:9000 # containers reach each other by service name
+    entrypoint: ["/bin/sh", "-ec"]
+    # `$$` is a literal `$` in Compose. Existing buckets are left alone, so re-runs are safe.
+    command:
+      - |
+        for bucket in bronze silver; do
+          if aws s3api head-bucket --bucket "$$bucket" 2>/dev/null; then
+            echo "bucket $$bucket already exists"
+          else
+            aws s3api create-bucket --bucket "$$bucket"
+            echo "bucket $$bucket created"
+          fi
+        done
+    restart: "no"
+
+  # Warehouse (gold)
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Scripts here run only once, when the data volume is still empty
+      - ./warehouse/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # -h forces TCP: the temporary server used during first-time setup doesn't listen on it,
+      # so the service only counts as healthy after the init scripts have finished
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    restart: unless-stopped
+
+# Named volumes keep the data when containers are removed (`down -v` deletes them)
+volumes:
+  storage_data:
+  postgres_data:

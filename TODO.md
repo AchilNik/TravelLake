@@ -4,7 +4,7 @@
 > into a data lake, clean and unify them, and serve a star-schema warehouse.
 > Goal: a data engineering portfolio project with a reproducible, tested, documented pipeline.
 
-**Last updated:** 2026-12-22
+**Last updated:** 2026-12-26
 **Legend:** `[ ]` to do · `[~]` in progress · `[x]` done · `[!]` blocked
 **Priority:** 🔴 vital (the project doesn't work without it) · 🟠 important · 🟢 secondary / bonus
 
@@ -40,7 +40,7 @@ flowchart LR
         T1["Extract tasks"] --> T2["Bronze to Silver"] --> T3["Silver to Gold"] --> T4["Tests / quality"]
     end
 
-    subgraph LAKE["Data lake: MinIO (S3-compatible)"]
+    subgraph LAKE["Data lake: RustFS (S3-compatible)"]
         BR["BRONZE\nraw JSON, unchanged\npartitioned by source/date"]
         SI["SILVER\ncleaned Parquet\nunified, deduplicated"]
     end
@@ -187,7 +187,7 @@ TravelLake/
 │   ├── architecture.md
 │   ├── sources.md          # profile of each API (fields, limits, licence)
 │   ├── data_dictionary.md
-│   └── decisions/          # short ADRs: why MinIO, why Postgres, ...
+│   └── decisions/          # short ADRs: why RustFS, why Postgres, ...
 ├── postman/                # exported collection + environment (no keys)
 ├── samples/                # one real response per API (fixtures)
 ├── seeds/
@@ -224,8 +224,9 @@ TravelLake/
 
 | Topic                   | Decision                                                                   | Why                                                       | Status            |
 | ----------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------- | ----------------- |
-| Raw layer               | Files (JSON) in MinIO, partitioned by source and date                      | Mirrors S3/GCS, keeps exact API responses, reprocessable  | Agreed            |
-| Clean layer             | Parquet in MinIO                                                           | Columnar, compressed, Spark-native                        | Agreed            |
+| Raw layer               | Files (JSON) in RustFS, partitioned by source and date                     | Mirrors S3/GCS, keeps exact API responses, reprocessable  | Agreed            |
+| Clean layer             | Parquet in RustFS                                                          | Columnar, compressed, Spark-native                        | Agreed            |
+| Lake storage            | RustFS (was MinIO)                                                         | MinIO is archived, its images can't be pulled; see ADR 001 | Agreed           |
 | Gold layer              | PostgreSQL (alt: MySQL, DuckDB)                                            | Strong dimensional modelling, JSONB, PostGIS, dbt support | Agreed (can swap) |
 | Orchestration           | Apache Airflow                                                             | Most requested scheduler in job postings                  | Proposed          |
 | Transform               | PySpark (silver), dbt (gold)                                               | Matches typical DE stacks                                 | Proposed          |
@@ -250,7 +251,7 @@ TravelLake/
 
 - [x] Add a `.gitignore` covering `.env`, `data/`, `__pycache__/`, `.venv/`, Docker volumes, IDE files. *(2026-12-22; also ignores `CLAUDE.md` and `.claude/`)*
 - [x] Create `.env.example` with placeholders: `RESTCOUNTRIES_API_KEY=`, `OPENTRIPMAP_API_KEY=`, `POSTGRES_USER=`, `POSTGRES_PASSWORD=`, `MINIO_ROOT_USER=`, `MINIO_ROOT_PASSWORD=`. *(2026-12-22; also `CONTACT_EMAIL`, `POSTGRES_DB/HOST/PORT`, `MINIO_ENDPOINT`)*
-- [~] Copy it to `.env` locally and fill in real values. **Never commit `.env`.** *(Copied 2026-12-22; Postgres/MinIO credentials and contact email to fill in now, API keys in 0.3.)*
+- [~] Copy it to `.env` locally and fill in real values. **Never commit `.env`.** *(Copied 2026-12-22; Postgres and storage credentials filled in 2026-12-26, with `MINIO_*` renamed to `S3_*`; contact email still to add; API keys in 0.3.)*
 - [x] Optional: add a pre-commit hook (e.g. `gitleaks`) that blocks commits containing secrets. *(2026-12-22: gitleaks v8.30.1 in `.pre-commit-config.yaml`, connected by `make install`; other hooks follow in 7.3.)*
 - **Why:** a leaked key in git history is a red flag for reviewers, and hard to undo.
 - **Done when:** `git status` never shows `.env`, and `.env.example` is committed.
@@ -273,11 +274,11 @@ TravelLake/
 
 ### 0.5 🔴 Docker Compose skeleton
 
-- [ ] Write `docker-compose.yml` with **MinIO** and **PostgreSQL** first (Airflow and Spark are added in later phases).
-- [ ] MinIO: ports 9000 (API) and 9001 (console), credentials from `.env`, a named volume. Add an init step that creates the buckets `bronze` and `silver`.
-- [ ] PostgreSQL: port 5432, credentials from `.env`, a named volume, and an init script that creates schemas `staging` and `warehouse`.
-- [ ] Add healthchecks for both services.
-- **Done when:** `docker compose up -d` starts both; you can open the MinIO console and connect to Postgres with a client (DBeaver / psql).
+- [x] Write `docker-compose.yml` with **RustFS** and **PostgreSQL** first (Airflow and Spark are added in later phases). *(2026-12-26)*
+- [x] RustFS: ports 9000 (API) and 9001 (console), credentials from `.env`, a named volume. Add an init step that creates the buckets `bronze` and `silver`. *(2026-12-26)*
+- [x] PostgreSQL: port 5432, credentials from `.env`, a named volume, and an init script that creates schemas `staging` and `warehouse`. *(2026-12-26)*
+- [x] Add healthchecks for both services. *(2026-12-26)*
+- **Done when:** `docker compose up -d` starts both; you can open the RustFS console and connect to Postgres with a client (DBeaver / psql).
 
 ### 0.6 🔴 Define the project scope
 
@@ -343,7 +344,7 @@ TravelLake/
 
 ## 5. PHASE 2 — Bronze ingestion (raw layer) 🔴
 
-> Goal: reliably copy API responses into MinIO, unchanged, with metadata.
+> Goal: reliably copy API responses into RustFS, unchanged, with metadata.
 
 ### 2.1 🔴 Connector interface
 
@@ -400,10 +401,10 @@ Do them in order of value and simplicity; finish each (including a unit test usi
 
 ### 3.1 🔴 Set up PySpark (or start with pandas/polars, then port)
 
-- [ ] Add a Spark service to Docker Compose (or run locally), configured with S3A access to MinIO (endpoint, credentials, path-style access).
+- [ ] Add a Spark service to Docker Compose (or run locally), configured with S3A access to RustFS (endpoint, credentials, path-style access).
 - [ ] Prove it with a trivial job: read one bronze file, write one Parquet file to `silver`.
 - **Tip:** if Spark setup blocks you, prototype transforms in pandas first and port later. Don't stall the project on infrastructure.
-- **Done when:** a Spark job reads from and writes to MinIO.
+- **Done when:** a Spark job reads from and writes to RustFS.
 
 ### 3.2 🔴 Flatten each source into a typed table
 
@@ -575,12 +576,12 @@ Do them in order of value and simplicity; finish each (including a unit test usi
 ### 8.1 🟠 README
 
 - [ ] Sections: what it does (2 sentences), **architecture diagram**, tech stack, quick start, project structure, data sources with licences, how each layer works, design decisions and trade-offs, limitations, future work.
-- [ ] Include screenshots: Airflow DAG graph, MinIO buckets, dbt lineage, a dashboard or query result.
+- [ ] Include screenshots: Airflow DAG graph, RustFS buckets, dbt lineage, a dashboard or query result.
 - **Done when:** someone who has never seen the project understands it in 2 minutes.
 
 ### 8.2 🟠 Design decisions and trade-offs
 
-- [ ] Short notes in `docs/decisions/`: why files in MinIO instead of MongoDB, why Postgres, why incremental vs full refresh per source, how you matched entities, what you'd change at 100x scale (partitioning, Spark cluster, orchestration scaling, CDC).
+- [ ] Short notes in `docs/decisions/`: why files in RustFS instead of MongoDB, why Postgres, why incremental vs full refresh per source, how you matched entities, what you'd change at 100x scale (partitioning, Spark cluster, orchestration scaling, CDC).
 - **Why:** interviewers ask "why" far more than "what".
 - **Done when:** at least 5 decision notes exist.
 
@@ -592,7 +593,7 @@ Do them in order of value and simplicity; finish each (including a unit test usi
 
 ### 8.4 🟠 CV / LinkedIn / interview material
 
-- [ ] Draft 2–3 CV bullet points, e.g. _"Built an end-to-end ELT pipeline (public APIs → MinIO data lake → Spark → PostgreSQL star schema) orchestrated with Airflow, with incremental loads, entity resolution across sources, dbt tests and CI."_
+- [ ] Draft 2–3 CV bullet points, e.g. _"Built an end-to-end ELT pipeline (public APIs → S3-compatible data lake → Spark → PostgreSQL star schema) orchestrated with Airflow, with incremental loads, entity resolution across sources, dbt tests and CI."_
 - [ ] Prepare a 3-minute walkthrough: problem → architecture → hardest problem (entity resolution, API deprecation) → results → what you'd do next.
 - **Done when:** you can present it without reading notes.
 
@@ -702,3 +703,4 @@ The project is portfolio-ready when:
 | ---------- | ---------------------------------------------------------------------------------------------------- |
 | 2026-12-21 | File created. Stack agreed: MinIO + Parquet + PostgreSQL; REST Countries moved to v5 (key required). |
 | 2026-12-22 | 0.1: done (folder structure, MIT licence). 0.2: `.gitignore` added (incl. `CLAUDE.md`, `.claude/`). Added `.gitattributes` forcing LF, because all commands run from WSL. Commits use the GitHub noreply email. `.env.example` added, local `.env` created; gitleaks hook deferred to 0.4. `explanation.md` added as a git-ignored personal study guide. 0.3: REST Countries key obtained; OpenTripMap blocked (500 error on verification email resend). 0.4: done with uv, Python 3.12, `requests` + `pandas`; first Makefile targets and an environment smoke test. 0.2: gitleaks pre-commit hook added and tested with a fake key; existing history scanned, no leaks. |
+| 2026-12-26 | 0.5: done. `docker-compose.yml` with RustFS 1.1.0 and PostgreSQL 17. RustFS replaces MinIO, whose repo is archived and whose images can no longer be pulled (`docs/decisions/001-rustfs-for-object-storage.md`). `MINIO_*` variables renamed to `S3_*`. |
