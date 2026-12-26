@@ -1,0 +1,780 @@
+{
+  "info": {
+    "name": "TravelLake",
+    "description": "One folder per data source. Choose the TravelLake environment and fill in restcountries_key and contact_email first.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "REST Countries v5",
+      "item": [
+        {
+          "name": "Country by ISO code",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "User-Agent",
+                "value": "TravelLake/0.1 ({{contact_email}})"
+              }
+            ],
+            "url": {
+              "raw": "{{restcountries_url}}/codes.alpha_2/GR?pretty=1",
+              "host": [
+                "{{restcountries_url}}"
+              ],
+              "path": [
+                "codes.alpha_2",
+                "GR"
+              ],
+              "query": [
+                {
+                  "key": "pretty",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "All facts for one country.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{restcountries_key}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('body is JSON', () => pm.response.json());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List countries (one page)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "User-Agent",
+                "value": "TravelLake/0.1 ({{contact_email}})"
+              }
+            ],
+            "url": {
+              "raw": "{{restcountries_url}}?limit=2&offset=0",
+              "host": [
+                "{{restcountries_url}}"
+              ],
+              "path": [],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "2"
+                },
+                {
+                  "key": "offset",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": "Pagination: raise offset by limit until meta.more is false.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{restcountries_key}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('body is JSON', () => pm.response.json());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List with selected fields",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "User-Agent",
+                "value": "TravelLake/0.1 ({{contact_email}})"
+              }
+            ],
+            "url": {
+              "raw": "{{restcountries_url}}?limit=2&offset=0&response_fields=names.common,codes.alpha_2,population",
+              "host": [
+                "{{restcountries_url}}"
+              ],
+              "path": [],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "2"
+                },
+                {
+                  "key": "offset",
+                  "value": "0"
+                },
+                {
+                  "key": "response_fields",
+                  "value": "names.common,codes.alpha_2,population"
+                }
+              ]
+            },
+            "description": "Smaller responses: only the fields we ask for.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{restcountries_key}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('body is JSON', () => pm.response.json());"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Open-Meteo",
+      "item": [
+        {
+          "name": "Forecast",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "User-Agent",
+                "value": "TravelLake/0.1 ({{contact_email}})"
+              }
+            ],
+            "url": {
+              "raw": "{{openmeteo_url}}/v1/forecast?latitude={{lat}}&longitude={{lon}}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto",
+              "host": [
+                "{{openmeteo_url}}"
+              ],
+              "path": [
+                "v1",
+                "forecast"
+              ],
+              "query": [
+                {
+                  "key": "latitude",
+                  "value": "{{lat}}"
+                },
+                {
+                  "key": "longitude",
+                  "value": "{{lon}}"
+                },
+                {
+                  "key": "daily",
+                  "value": "temperature_2m_max,temperature_2m_min,precipitation_sum"
+                },
+                {
+                  "key": "timezone",
+                  "value": "auto"
+                }
+              ]
+            },
+            "description": "Daily forecast for the coming week."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('body is JSON', () => pm.response.json());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Historical archive",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "User-Agent",
+                "value": "TravelLake/0.1 ({{contact_email}})"
+              }
+            ],
+            "url": {
+              "raw": "{{openmeteo_archive_url}}/v1/archive?latitude={{lat}}&longitude={{lon}}&start_date=2025-07-01&end_date=2025-07-31&daily=temperature_2m_mean,precipitation_sum&timezone=auto",
+              "host": [
+                "{{openmeteo_archive_url}}"
+              ],
+              "path": [
+                "v1",
+                "archive"
+              ],
+              "query": [
+                {
+                  "key": "latitude",
+                  "value": "{{lat}}"
+                },
+                {
+                  "key": "longitude",
+                  "value": "{{lon}}"
+                },
+                {
+                  "key": "start_date",
+                  "value": "2025-07-01"
+                },
+                {
+                  "key": "end_date",
+                  "value": "2025-07-31"
+                },
+                {
+                  "key": "daily",
+                  "value": "temperature_2m_mean,precipitation_sum"
+                },
+                {
+                  "key": "timezone",
+                  "value": "auto"
+                }
+              ]
+            },
+            "description": "Past daily weather. This is the one the pipeline needs."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('body is JSON', () => pm.response.json());"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Nominatim",
+      "item": [
+        {
+          "name": "Search a city",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "User-Agent",
+                "value": "TravelLake/0.1 ({{contact_email}})"
+              }
+            ],
+            "url": {
+              "raw": "{{nominatim_url}}/search?q=Athens,Greece&format=json&limit=1",
+              "host": [
+                "{{nominatim_url}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "Athens,Greece"
+                },
+                {
+                  "key": "format",
+                  "value": "json"
+                },
+                {
+                  "key": "limit",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "City name to coordinates and OSM id. Maximum 1 request per second."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('body is JSON', () => pm.response.json());"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Overpass",
+      "item": [
+        {
+          "name": "Attractions in a city",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "User-Agent",
+                "value": "TravelLake/0.1 ({{contact_email}})"
+              }
+            ],
+            "url": {
+              "raw": "{{overpass_url}}/api/interpreter",
+              "host": [
+                "{{overpass_url}}"
+              ],
+              "path": [
+                "api",
+                "interpreter"
+              ]
+            },
+            "description": "OSM attractions within 3 km, limited to 20. A shared free server: keep queries small.",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "data",
+                  "value": "[out:json][timeout:25];nwr[\"tourism\"=\"attraction\"](around:3000,{{lat}},{{lon}});out center tags 20;",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('body is JSON', () => pm.response.json());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Transport points near a city",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "User-Agent",
+                "value": "TravelLake/0.1 ({{contact_email}})"
+              }
+            ],
+            "url": {
+              "raw": "{{overpass_url}}/api/interpreter",
+              "host": [
+                "{{overpass_url}}"
+              ],
+              "path": [
+                "api",
+                "interpreter"
+              ]
+            },
+            "description": "Airports with an IATA code within 50 km; train and metro stations, bus stations and ferry terminals within 10 km.",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "data",
+                  "value": "[out:json][timeout:25];(nwr[\"aeroway\"=\"aerodrome\"][\"iata\"](around:50000,{{lat}},{{lon}});nwr[\"railway\"=\"station\"](around:10000,{{lat}},{{lon}});nwr[\"amenity\"=\"bus_station\"](around:10000,{{lat}},{{lon}});nwr[\"amenity\"=\"ferry_terminal\"](around:10000,{{lat}},{{lon}}););out center tags;",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('body is JSON', () => pm.response.json());"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Wikidata",
+      "item": [
+        {
+          "name": "Places near a city (SPARQL)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "User-Agent",
+                "value": "TravelLake/0.1 ({{contact_email}})"
+              },
+              {
+                "key": "Accept",
+                "value": "application/sparql-results+json"
+              }
+            ],
+            "url": {
+              "raw": "{{wikidata_url}}/sparql",
+              "host": [
+                "{{wikidata_url}}"
+              ],
+              "path": [
+                "sparql"
+              ]
+            },
+            "description": "Places within 5 km with their types and number of Wikipedia languages. Not filtered to attractions yet.",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "query",
+                  "value": "SELECT ?item ?itemLabel ?links ?coord ?image ?article\n       (GROUP_CONCAT(DISTINCT ?typeLabel; separator=\"|\") AS ?types)\nWHERE {\n  SERVICE wikibase:around {\n    ?item wdt:P625 ?coord .\n    bd:serviceParam wikibase:center \"Point({{lon}} {{lat}})\"^^geo:wktLiteral ;\n                    wikibase:radius \"5\" .\n  }\n  ?item wikibase:sitelinks ?links ; wdt:P31 ?type .\n  FILTER(?links >= 3)\n  ?type rdfs:label ?typeLabel . FILTER(LANG(?typeLabel) = \"en\")\n  OPTIONAL { ?item wdt:P18 ?image }\n  OPTIONAL { ?article schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> }\n  SERVICE wikibase:label { bd:serviceParam wikibase:language \"en,mul\" . }\n}\nGROUP BY ?item ?itemLabel ?links ?coord ?image ?article\nORDER BY DESC(?links)\nLIMIT 50",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('body is JSON', () => pm.response.json());"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Wikipedia and Wikivoyage",
+      "item": [
+        {
+          "name": "Wikipedia summary",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "User-Agent",
+                "value": "TravelLake/0.1 ({{contact_email}})"
+              }
+            ],
+            "url": {
+              "raw": "{{wikipedia_url}}/api/rest_v1/page/summary/Parthenon",
+              "host": [
+                "{{wikipedia_url}}"
+              ],
+              "path": [
+                "api",
+                "rest_v1",
+                "page",
+                "summary",
+                "Parthenon"
+              ]
+            },
+            "description": "Short text, thumbnail and wikibase_item (the Wikidata QID)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('body is JSON', () => pm.response.json());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wikivoyage summary",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "User-Agent",
+                "value": "TravelLake/0.1 ({{contact_email}})"
+              }
+            ],
+            "url": {
+              "raw": "{{wikivoyage_url}}/api/rest_v1/page/summary/Athens",
+              "host": [
+                "{{wikivoyage_url}}"
+              ],
+              "path": [
+                "api",
+                "rest_v1",
+                "page",
+                "summary",
+                "Athens"
+              ]
+            },
+            "description": "Same format as Wikipedia, for the travel guide."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('body is JSON', () => pm.response.json());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wikivoyage full text",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "User-Agent",
+                "value": "TravelLake/0.1 ({{contact_email}})"
+              }
+            ],
+            "url": {
+              "raw": "{{wikivoyage_url}}/w/api.php?action=query&prop=extracts&explaintext=1&titles=Athens&format=json&formatversion=2",
+              "host": [
+                "{{wikivoyage_url}}"
+              ],
+              "path": [
+                "w",
+                "api.php"
+              ],
+              "query": [
+                {
+                  "key": "action",
+                  "value": "query"
+                },
+                {
+                  "key": "prop",
+                  "value": "extracts"
+                },
+                {
+                  "key": "explaintext",
+                  "value": "1"
+                },
+                {
+                  "key": "titles",
+                  "value": "Athens"
+                },
+                {
+                  "key": "format",
+                  "value": "json"
+                },
+                {
+                  "key": "formatversion",
+                  "value": "2"
+                }
+              ]
+            },
+            "description": "The whole guide as plain text."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('body is JSON', () => pm.response.json());"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Wikipedia Pageviews",
+      "item": [
+        {
+          "name": "Monthly views of one article",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "User-Agent",
+                "value": "TravelLake/0.1 ({{contact_email}})"
+              }
+            ],
+            "url": {
+              "raw": "{{pageviews_url}}/metrics/pageviews/per-article/en.wikipedia/all-access/user/Parthenon/monthly/2026090100/2026113000",
+              "host": [
+                "{{pageviews_url}}"
+              ],
+              "path": [
+                "metrics",
+                "pageviews",
+                "per-article",
+                "en.wikipedia",
+                "all-access",
+                "user",
+                "Parthenon",
+                "monthly",
+                "2026090100",
+                "2026113000"
+              ]
+            },
+            "description": "Agent 'user' leaves out known bots."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('body is JSON', () => pm.response.json());"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "OpenHolidays",
+      "item": [
+        {
+          "name": "Countries",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "User-Agent",
+                "value": "TravelLake/0.1 ({{contact_email}})"
+              }
+            ],
+            "url": {
+              "raw": "{{openholidays_url}}/Countries?languageIsoCode=EN",
+              "host": [
+                "{{openholidays_url}}"
+              ],
+              "path": [
+                "Countries"
+              ],
+              "query": [
+                {
+                  "key": "languageIsoCode",
+                  "value": "EN"
+                }
+              ]
+            },
+            "description": "Which countries are covered. Greece is not."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('body is JSON', () => pm.response.json());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Public holidays",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "User-Agent",
+                "value": "TravelLake/0.1 ({{contact_email}})"
+              }
+            ],
+            "url": {
+              "raw": "{{openholidays_url}}/PublicHolidays?countryIsoCode=IT&validFrom=2026-01-01&validTo=2026-12-31&languageIsoCode=EN",
+              "host": [
+                "{{openholidays_url}}"
+              ],
+              "path": [
+                "PublicHolidays"
+              ],
+              "query": [
+                {
+                  "key": "countryIsoCode",
+                  "value": "IT"
+                },
+                {
+                  "key": "validFrom",
+                  "value": "2026-01-01"
+                },
+                {
+                  "key": "validTo",
+                  "value": "2026-12-31"
+                },
+                {
+                  "key": "languageIsoCode",
+                  "value": "EN"
+                }
+              ]
+            },
+            "description": "All public holidays of one country in one year."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('body is JSON', () => pm.response.json());"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

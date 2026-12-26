@@ -80,6 +80,8 @@ erDiagram
     DIM_COUNTRY ||--o{ DIM_CITY : contains
     DIM_CITY ||--o{ FACT_ATTRACTION : has
     DIM_CATEGORY ||--o{ FACT_ATTRACTION : classifies
+    DIM_CITY ||--o{ FACT_TRANSPORT_POINT : "is served by"
+    DIM_SOURCE ||--o{ FACT_TRANSPORT_POINT : "came from"
     DIM_SOURCE ||--o{ FACT_ATTRACTION : "came from"
     DIM_DATE ||--o{ FACT_WEATHER_MONTHLY : "measured in"
     DIM_CITY ||--o{ FACT_WEATHER_MONTHLY : has
@@ -136,6 +138,21 @@ erDiagram
         float popularity_score
         string description
         string image_url
+        timestamp loaded_at
+    }
+    FACT_TRANSPORT_POINT {
+        bigint transport_point_key PK
+        int city_key FK
+        int source_key FK
+        string osm_type
+        bigint osm_id
+        string transport_type
+        string name
+        string iata_code
+        float lat
+        float lon
+        string wikidata_qid
+        float distance_to_centre_km
         timestamp loaded_at
     }
     FACT_WEATHER_MONTHLY {
@@ -233,6 +250,7 @@ TravelLake/
 | Transform               | PySpark (silver), dbt (gold)                                               | Matches typical DE stacks                                 | Proposed          |
 | Join key across sources | Wikidata QID, plus ISO alpha-2 for countries, plus coordinates as fallback | Needed for entity resolution                              | Proposed          |
 | Attraction popularity   | Wikidata + Wikipedia Pageviews (was OpenTripMap)                           | OpenTripMap sign-up is broken; see ADR 002                | Agreed            |
+| Transport points        | From OSM, in their own fact table, not mixed with attractions              | Busy stations would distort attraction popularity         | Agreed            |
 | Images                  | Store URL + licence + author, do not copy files                            | Avoids redistribution/licence issues                      | Proposed          |
 | Project name            | **TravelLake** (alt: Atlas)                                                | Descriptive for recruiters                                | Open              |
 
@@ -291,6 +309,7 @@ TravelLake/
     3. Which cities have the most museums per capita (or per km²)?
     4. Which attractions are similar to a given one?
     5. Which five cities are closest to a chosen city?
+    6. How do you reach a city and its attractions (airports, stations, ferry terminals)? *(added 2026-12-26)*
 - **Why:** scope keeps the project finishable and tells you which fields you need.
 - **Done when:** the seed file and the question list are in the repo (`docs/scope.md`).
 
@@ -307,16 +326,18 @@ TravelLake/
 
 ### 1.1 🔴 Build a Postman collection per source
 
-- [ ] Create a collection **TravelLake** with environment variables: `{{restcountries_key}}`, base URLs per source.
-- [ ] Add at least these requests (verify each URL against the live docs, since APIs change):
+- [x] Create a collection **TravelLake** with environment variables: `{{restcountries_key}}`, base URLs per source. *(2026-12-26: `postman/`, 15 requests; also `{{contact_email}}`, `{{lat}}`, `{{lon}}`)*
+- [x] Add at least these requests (verify each URL against the live docs, since APIs change): *(2026-12-26: all 15 returned `200` from a script)*
     - **REST Countries v5** (key required): `https://api.restcountries.com/countries/v5/codes.alpha_2/GR?pretty=1` with a Bearer token. Also test list-all with `limit` and `offset`, and `response_fields`.
     - **Open-Meteo**: forecast and the historical archive endpoint (latitude, longitude, dates, daily variables).
     - **Nominatim**: `search?q=Athens,Greece&format=json`. Set a `User-Agent` header with your project name and email. Max about 1 request/second.
-    - **Overpass**: `POST https://overpass-api.de/api/interpreter` with a `tourism=attraction` query for one city. Keep a small `out` limit while testing.
+    - **Overpass**: `POST https://overpass-api.de/api/interpreter` with a `tourism=attraction` query for one city. Keep a small `out` limit while testing. A second query gets transport points.
     - **Wikivoyage / Wikipedia**: `page/summary/{title}` and the full-extract endpoint.
     - **OpenHolidays**: `Countries` and `PublicHolidays` for one country and year.
-    - **Wikidata** (SPARQL): attractions within a radius of a city, with types, image and number of Wikipedia languages. Try a small city too (e.g. Kiruna), and draft the list of allowed types.
-    - **Wikipedia Pageviews**: monthly views for one article. Look up the current rate limits.
+    - **Wikidata** (SPARQL): attractions within a radius of a city, with types, image and number of Wikipedia languages. Tried Kiruna: only 8 places within 5 km have 10+ languages (Athens: 244 or more), so use a low cut-off or none.
+    - **Wikipedia Pageviews**: monthly views for one article. Limits for all Wikimedia APIs (new in 2026, may change): 200 requests/minute with a proper User-Agent, 10 without; at most 3 at once.
+- [ ] Import the two files into Postman, run them, and check you can explain each request.
+- [x] Draft the list of allowed attraction types. *(2026-12-26: see `docs/scope.md`; the matching Wikidata type IDs follow in 2.4.7)*
 - **Done when:** every request returns `200` with real data, and you can explain each one.
 
 ### 1.2 🔴 Save sample responses
@@ -334,8 +355,8 @@ TravelLake/
 
 ### 1.4 🔴 Decide join keys and the unified entities
 
-- [ ] List the entities: **Country**, **City**, **Attraction**, **Category**, **WeatherMonthly**, **Holiday**.
-- [ ] For each entity decide the canonical key: Country = ISO alpha-2; City = Wikidata QID (fallback: name + country + coordinates); Attraction = Wikidata QID when present, otherwise the OSM id.
+- [ ] List the entities: **Country**, **City**, **Attraction**, **Category**, **TransportPoint**, **WeatherMonthly**, **Holiday**.
+- [ ] For each entity decide the canonical key: Country = ISO alpha-2; City = Wikidata QID (fallback: name + country + coordinates); Attraction = Wikidata QID when present, otherwise the OSM id; TransportPoint = OSM type + id.
 - [ ] Check how often attractions actually have a Wikidata QID in your sample data. This decides how hard the matching in Phase 3 is.
 - **Done when:** `docs/data_dictionary.md` has the entity list, the keys, and a source-to-field mapping table.
 
@@ -380,9 +401,9 @@ Do them in order of value and simplicity; finish each (including a unit test usi
 - [ ] **2.4.2 REST Countries v5** (key): all countries via pagination (`limit=100`, step `offset`); log the monthly quota issue if you hit `403`.
 - [ ] **2.4.3 OpenHolidays**: public holidays per country per year. *(Doesn't cover Greece, see section 14.)*
 - [ ] **2.4.4 Nominatim** (geocoding): resolve seed cities to coordinates and OSM ids, _with caching_, 1 request/second.
-- [ ] **2.4.5 Overpass** (attractions): one query per city (bounding box or area); respect the timeout and usage policy.
+- [ ] **2.4.5 Overpass** (attractions and transport points): one query of each kind per city; airports within 50 km, other transport within 10 km; respect the timeout and usage policy.
 - [ ] **2.4.6 Wikivoyage / Wikipedia**: summary, thumbnail and extract per city and per attraction with a QID or title.
-- [ ] **2.4.7 Wikidata**: attractions near each city by radius, limited to a list of allowed types (museum, monument, temple, ...).
+- [ ] **2.4.7 Wikidata**: attractions near each city by radius, limited to the types in `docs/scope.md` (look up their Wikidata IDs first).
 - [ ] **2.4.8 Wikipedia Pageviews**: monthly views for the articles linked from 2.4.7.
 - [ ] Add `make ingest` with the first connector: runs ingestion for the seed cities. *(Moved from 0.7.)*
 - **Done when:** each connector writes valid bronze files for all seed cities and has at least one test.
@@ -415,7 +436,7 @@ Do them in order of value and simplicity; finish each (including a unit test usi
 ### 3.2 🔴 Flatten each source into a typed table
 
 - [ ] Per source, write a job: parse JSON, **flatten nested fields**, select needed columns, cast types, parse dates, keep `source`, `source_record_id`, `fetched_at`.
-- Target tables: `silver.countries`, `silver.cities`, `silver.attractions_osm`, `silver.attractions_wikidata`, `silver.pageviews_monthly`, `silver.guides_wikivoyage`, `silver.weather_monthly`, `silver.holidays`.
+- Target tables: `silver.countries`, `silver.cities`, `silver.attractions_osm`, `silver.transport_points`, `silver.attractions_wikidata`, `silver.pageviews_monthly`, `silver.guides_wikivoyage`, `silver.weather_monthly`, `silver.holidays`.
 - [ ] Write as Parquet **partitioned** (e.g. by `source` / `country_iso2`).
 - **Done when:** every silver table exists, has an explicit schema, and loads in a notebook for inspection.
 
@@ -424,6 +445,7 @@ Do them in order of value and simplicity; finish each (including a unit test usi
 - [ ] Country codes to ISO alpha-2 (and alpha-3), consistent names (trim, Unicode normalise).
 - [ ] Coordinates as `double` lat/lon within valid ranges; decide a single CRS (WGS84).
 - [ ] Categories mapped to a **small common taxonomy** (e.g. museum, historic site, nature, religious, viewpoint, other) with a mapping table kept in `seeds/category_mapping.csv`.
+- [ ] Transport points: map OSM tags to `airport`, `train_station`, `metro_station`, `bus_station`, `ferry_terminal`. Unnamed points go to the rejects with a reason. Merge duplicates (same type and name, close together). A point near two cities is kept once per city.
 - [ ] Languages and text: pick a primary language (English), keep the original name in a separate column.
 - **Done when:** a mapping table covers every source category, and unmapped ones land in `other` with a warning count.
 
@@ -462,10 +484,10 @@ Do them in order of value and simplicity; finish each (including a unit test usi
 
 ### 4.1 🔴 Write the DDL
 
-- [ ] Create `warehouse/ddl/` scripts for the model in section 1.2: `dim_country`, `dim_city`, `dim_category`, `dim_source`, `dim_date`, `fact_attraction`, `fact_weather_monthly`, `fact_holiday`.
+- [ ] Create `warehouse/ddl/` scripts for the model in section 1.2: `dim_country`, `dim_city`, `dim_category`, `dim_source`, `dim_date`, `fact_attraction`, `fact_transport_point`, `fact_weather_monthly`, `fact_holiday`.
 - [ ] Use surrogate keys for dimensions, keep natural keys (`iso2`, `wikidata_qid`) as unique columns.
 - [ ] Add primary keys, foreign keys and `NOT NULL` where required; add indexes on foreign keys and on `(lat, lon)`.
-- [ ] Document the **grain** of each fact table in `docs/data_dictionary.md` (e.g. `fact_attraction`: one row per unified attraction).
+- [ ] Document the **grain** of each fact table in `docs/data_dictionary.md` (e.g. `fact_attraction`: one row per unified attraction; `fact_transport_point`: one row per transport point per city it serves).
 - **Done when:** the DDL runs on an empty database without errors.
 
 ### 4.2 🔴 Load dimensions, then facts
@@ -718,3 +740,5 @@ The project is portfolio-ready when:
 | 2026-12-26 | 0.7: done. `make up`, `make down` and `make clean` added, README quick start written. `make ingest` moved to 2.4. |
 | 2026-12-26 | OpenTripMap replaced by Wikidata + Wikipedia Pageviews, because its sign-up is broken (`docs/decisions/002-wikidata-and-pageviews-for-attractions.md`). `OPENTRIPMAP_API_KEY` removed from `.env.example`; new connector tasks 2.4.7 and 2.4.8. |
 | 2026-12-26 | 0.3: done. REST Countries key works in Postman. |
+| 2026-12-26 | 1.1: Postman collection and environment added in `postman/`; all 15 requests verified live. Still to do: import and review in Postman. |
+| 2026-12-26 | Scope: attraction types agreed. Transport points (airports, stations, ferry terminals) added from OSM as `fact_transport_point`, with business question 6. Tested for Athens, Rhodes and Kiruna. |

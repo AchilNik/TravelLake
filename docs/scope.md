@@ -27,8 +27,24 @@ The mix covers southern, western, central and northern Europe, large capitals an
 | 3 | Which cities have the most museums per capita (or per km²)? | Attractions, city population or area |
 | 4 | Which attractions are similar to a given one? | Attraction descriptions and categories |
 | 5 | Which five cities are closest to a chosen city? | City coordinates |
+| 6 | How do you reach a city and its attractions? | Transport points, attraction and city coordinates |
 
-Question 5 compares only the cities in our list and uses straight-line distance, not travel distance or time.
+Question 5 compares only the cities in our list. Questions 5 and 6 use straight-line distance, not travel distance or time. Routes and timetables are out of scope.
+
+## What counts as an attraction
+**Included:** museums, monuments, archaeological sites, religious buildings, castles and palaces, notable squares, parks, viewpoints and natural sights.
+
+**Left out:** transport, schools, government bodies, events and districts.
+
+## Transport points
+Kept separately from attractions, because busy stations would distort the popularity ranking. All come from OpenStreetMap:
+
+| Type | Search radius from the city centre |
+|---|---|
+| Airports with an IATA code | 50 km |
+| Train and metro stations, bus stations, ferry terminals | 10 km |
+
+Ordinary bus and tram stops are left out. An airport may serve more than one of our cities. An IATA code does not prove that an airport has scheduled flights.
 
 ## How we measure popularity
 Question 1 uses two signals: how many Wikipedia languages cover an attraction (from Wikidata) and how often its article is read each month (Wikipedia Pageviews). How they combine into one score is still open.
