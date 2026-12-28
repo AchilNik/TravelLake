@@ -4,7 +4,7 @@
 > into a data lake, clean and unify them, and serve a star-schema warehouse.
 > Goal: a data engineering portfolio project with a reproducible, tested, documented pipeline.
 
-**Last updated:** 2026-12-26
+**Last updated:** 2026-12-28
 **Legend:** `[ ]` to do · `[~]` in progress · `[x]` done · `[!]` blocked
 **Priority:** 🔴 vital (the project doesn't work without it) · 🟠 important · 🟢 secondary / bonus
 
@@ -128,6 +128,7 @@ erDiagram
     }
     FACT_ATTRACTION {
         bigint attraction_key PK
+        string attraction_id
         int city_key FK
         int category_key FK
         int source_key FK
@@ -248,7 +249,7 @@ TravelLake/
 | Gold layer              | PostgreSQL (alt: MySQL, DuckDB)                                            | Strong dimensional modelling, JSONB, PostGIS, dbt support | Agreed (can swap) |
 | Orchestration           | Apache Airflow                                                             | Most requested scheduler in job postings                  | Proposed          |
 | Transform               | PySpark (silver), dbt (gold)                                               | Matches typical DE stacks                                 | Proposed          |
-| Join key across sources | Wikidata QID, plus ISO alpha-2 for countries, plus coordinates as fallback | Needed for entity resolution                              | Proposed          |
+| Join key across sources | Wikidata QID, plus ISO alpha-2 for countries, plus name and distance as fallback; attractions get our own permanent ID | Only 23% of OSM attractions have a QID, and source IDs can change; see `docs/data_dictionary.md` | Agreed |
 | Attraction popularity   | Wikidata + Wikipedia Pageviews (was OpenTripMap)                           | OpenTripMap sign-up is broken; see ADR 002                | Agreed            |
 | Transport points        | From OSM, in their own fact table, not mixed with attractions              | Busy stations would distort attraction popularity         | Agreed            |
 | Country facts           | Wikidata + `seeds/countries.csv` (was REST Countries)                      | REST Countries forbids storing its data; see ADR 003      | Agreed            |
@@ -354,9 +355,9 @@ TravelLake/
 
 ### 1.4 🔴 Decide join keys and the unified entities
 
-- [ ] List the entities: **Country**, **City**, **Attraction**, **Category**, **TransportPoint**, **WeatherMonthly**, **Holiday**.
-- [ ] For each entity decide the canonical key: Country = ISO alpha-2; City = Wikidata QID (fallback: name + country + coordinates); Attraction = Wikidata QID when present, otherwise the OSM id; TransportPoint = OSM type + id.
-- [ ] Check how often attractions actually have a Wikidata QID in your sample data. This decides how hard the matching in Phase 3 is.
+- [x] List the entities: **Country**, **City**, **Attraction**, **Category**, **TransportPoint**, **WeatherMonthly**, **Holiday**. *(2026-12-28)*
+- [x] For each entity decide the canonical key: Country = ISO alpha-2; City = Wikidata QID (fallback: name + country + coordinates); Attraction = our own permanent ID, linked to its Wikidata and OSM IDs; TransportPoint = OSM type + id. *(2026-12-28)*
+- [x] Check how often attractions actually have a Wikidata QID in your sample data. This decides how hard the matching in Phase 3 is. *(2026-12-28: measured live in 6 cities: 23% have a QID, 42% only a name, 35% neither)*
 - **Done when:** `docs/data_dictionary.md` has the entity list, the keys, and a source-to-field mapping table.
 
 ### 1.5 🟠 Check image availability
@@ -400,9 +401,9 @@ Do them in order of value and simplicity; finish each (including a unit test usi
 - [ ] **2.4.2 Wikidata, country facts**: population, area, capital and continent for `seeds/countries.csv`, looked up by Wikidata ID.
 - [ ] **2.4.3 OpenHolidays**: public holidays per country per year. *(Doesn't cover Greece: add `seeds/holidays_gr.csv` from an official source, with a test that fails when the current year is missing.)*
 - [x] ~~**2.4.4 Nominatim** (geocoding)~~ *(Dropped 2026-12-26: `seeds/cities.csv` already has coordinates and Wikidata IDs.)*
-- [ ] **2.4.5 Overpass** (attractions and transport points): one query of each kind per city; airports within 50 km, other transport within 10 km; respect the timeout and usage policy.
+- [ ] **2.4.5 Overpass** (attractions and transport points): one query of each kind per city; attractions within 10 km, airports within 50 km, other transport within 10 km; respect the timeout and usage policy.
 - [ ] **2.4.6 Wikivoyage / Wikipedia**: summary, thumbnail and extract per city and per attraction with a QID or title.
-- [ ] **2.4.7 Wikidata, attractions** (extends the 2.4.2 connector): attractions near each city by radius, limited to the types in `docs/scope.md` (look up their Wikidata IDs first).
+- [ ] **2.4.7 Wikidata, attractions** (extends the 2.4.2 connector): attractions near each city within 10 km (same as OSM), limited to the types in `docs/scope.md` (look up their Wikidata IDs first).
 - [ ] **2.4.8 Wikipedia Pageviews**: monthly views for the articles linked from 2.4.7.
 - [ ] Add `make ingest` with the first connector: runs ingestion for the seed cities. *(Moved from 0.7.)*
 - **Done when:** each connector writes valid bronze files for all seed cities and has at least one test.
@@ -452,7 +453,7 @@ Do them in order of value and simplicity; finish each (including a unit test usi
 
 - [ ] Rule 1: match on Wikidata QID when both sides have one.
 - [ ] Rule 2: otherwise match on **normalised name + distance** (e.g. same name within 150 m, or fuzzy name similarity above a threshold and within 300 m).
-- [ ] Store the match method and a confidence score per link in `silver.attraction_links`.
+- [ ] Store the match method and a confidence score per link in `silver.attraction_links`. Look for an existing link before creating an `attraction_id`, so IDs stay the same.
 - [ ] Use pairs that share a QID as known answers to test rule 2 (hide the QID, then check whether name + distance finds the same pair).
 - [ ] Review a random sample of 50 matches by hand; record precision and the false-positive cases in `docs/entity_resolution.md`.
 - **Why:** this is the best "real data engineering" talking point in the project.
@@ -746,3 +747,4 @@ The project is portfolio-ready when:
 | 2026-12-26 | 1.3: done. `docs/sources.md` profiles all seven services; all allow storing data. New open question: is Nominatim needed? |
 | 2026-12-26 | Nominatim dropped: the seed file already has the coordinates. Its Postman request and sample are removed. Greek holidays will come from a seed file (2.4.3). |
 | 2026-12-26 | Scope: attraction types agreed. Transport points (airports, stations, ferry terminals) added from OSM as `fact_transport_point`, with business question 6. Tested for Athens, Rhodes and Kiruna. |
+| 2026-12-28 | 1.4: done. `docs/data_dictionary.md` has the entities, keys and field mapping. Attractions get our own ID (`attraction_id` added to the model), named OSM places without a QID are kept, unnamed ones are rejected, and the attraction radius is 10 km. |
