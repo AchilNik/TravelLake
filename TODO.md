@@ -362,7 +362,7 @@ TravelLake/
 
 ### 1.5 🟠 Check image availability
 
-- [ ] In your samples, note which sources return images or image links (Wikipedia thumbnail, Wikidata image property, OSM `image` / `wikimedia_commons` tags) and under which licences.
+- [x] In your samples, note which sources return images or image links (Wikipedia thumbnail, Wikidata image property, OSM `image` / `wikimedia_commons` tags) and under which licences. *(2026-12-28: see "Images" in `docs/sources.md`)*
 - **Done when:** `docs/sources.md` has an "images" paragraph per source (details in Secondary task S1).
 
 ---
@@ -634,8 +634,8 @@ Do them in order of value and simplicity; finish each (including a unit test usi
 
 ### S1 🟢 City and attraction images
 
-- [ ] Source order: Wikipedia/Wikivoyage thumbnail → Wikimedia Commons → generated placeholder.
-- [ ] Store `image_url`, `image_author`, `image_license`, `image_source_page` in the gold layer. **Link, don't copy.**
+- [ ] Source order: Wikidata image (`P18`, always on Wikimedia Commons) → Wikipedia/Wikivoyage thumbnail (only if hosted on Commons) → generated placeholder.
+- [ ] Store `image_url`, `image_author`, `image_license`, `image_source_page` in the gold layer. **Link, don't copy.** Author and licence need a separate Wikimedia Commons lookup (see `docs/sources.md`).
 - [ ] Add a data-quality check for dead image links.
 - **Done when:** at least 80% of seed cities have a preview with attribution.
 
@@ -748,3 +748,4 @@ The project is portfolio-ready when:
 | 2026-12-26 | Nominatim dropped: the seed file already has the coordinates. Its Postman request and sample are removed. Greek holidays will come from a seed file (2.4.3). |
 | 2026-12-26 | Scope: attraction types agreed. Transport points (airports, stations, ferry terminals) added from OSM as `fact_transport_point`, with business question 6. Tested for Athens, Rhodes and Kiruna. |
 | 2026-12-28 | 1.4: done. `docs/data_dictionary.md` has the entities, keys and field mapping. Attractions get our own ID (`attraction_id` added to the model), named OSM places without a QID are kept, unnamed ones are rejected, and the attraction radius is 10 km. |
+| 2026-12-28 | 1.5: done. Image links and licences checked per source. Wikidata covers about 90% of places that have a QID; author and licence must be looked up on Wikimedia Commons. |

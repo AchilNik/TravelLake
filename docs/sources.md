@@ -118,6 +118,34 @@ This is our reading of the terms for a small, non-commercial project, not legal 
 - **Attribution:** "OpenHolidays API", linked, with the ODbL licence.
 - **Terms:** [data licence](https://github.com/openpotato/openholidaysapi.data/blob/main/LICENSE)
 
+## Images
+
+Checked on 2026-12-28. We store the link, author, licence and source page, never the image file.
+
+- **Wikidata:** the best source. `P18` gives a file on Wikimedia Commons, but no author or licence. 1,931 of 2,146 items linked from OSM in six cities had one (90%); Athens had the lowest share of the larger cities (75%).
+- **Wikipedia and Wikivoyage:** `thumbnail` (330 px wide in our samples) and `originalimage`, without author or licence. Both samples point to Commons. A link containing `/wikipedia/en/` instead of `/wikipedia/commons/` is a file held by English Wikipedia itself, which may not be free to reuse: skip it.
+- **OpenStreetMap:** rarely useful. Of 6,116 places we would keep, 336 (5%) had an `image` or `wikimedia_commons` tag, and only 46 of those had no Wikidata ID. More than half of the `wikimedia_commons` tags name a category, not one file. `image` can point to any website, with unknown rights: use it only when it leads to Commons.
+- **Pageviews, Open-Meteo, OpenHolidays:** no images.
+
+**Finding the author and licence:** ask Wikimedia Commons, `https://commons.wikimedia.org/w/api.php` with `action=query&prop=imageinfo&iiprop=url|extmetadata`, up to 50 files per request. It needs no key.
+
+| Our field | Commons field |
+|---|---|
+| `image_url` | `url` |
+| `image_source_page` | `descriptionurl` |
+| `image_author` | `Artist` (contains HTML, must be cleaned) |
+| `image_license` | `LicenseShortName`, with `LicenseUrl` |
+
+**Licences found** for the 36 images in our Athens Wikidata sample: 25 CC BY-SA, 2 CC BY, 4 CC0, 4 public domain and 1 with a custom name (`Nagi BY SA`). One had no author and four had no licence link.
+
+**Rules for us**
+- The licence belongs to each image, not to the source. Wikidata is CC0, but its images are not.
+- CC BY and CC BY-SA images need the author, the licence and a link to it wherever they are shown.
+- No image is shown if its licence is missing or not recognised.
+- Commons does not guarantee that its licence details are correct, and other rights may apply ([reuse guide](https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia)).
+
+About a third of the places we keep would get an image from Wikidata. The rest need a placeholder.
+
 ## Not used
 
 | Source | Why |
