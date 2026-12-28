@@ -373,8 +373,8 @@ TravelLake/
 
 ### 2.1 🔴 Connector interface
 
-- [ ] In `ingestion/base.py` define an abstract `Connector` with: `name`, `fetch(params) -> iterable of raw responses`, and `partition_key()`.
-- [ ] Every connector returns raw payloads plus request metadata; no cleaning here.
+- [x] In `ingestion/base.py` define an abstract `Connector` with: `name`, `fetch(params) -> iterable of raw responses`, and `partition_key()`. *(2026-12-28)*
+- [x] Every connector returns raw payloads plus request metadata; no cleaning here. *(2026-12-28: `RawResponse` keeps the exact bytes)*
 - **Why:** new sources can be added without touching the rest (an extensibility story for the README).
 - **Done when:** one dummy connector passes through the interface in a unit test.
 
@@ -749,3 +749,4 @@ The project is portfolio-ready when:
 | 2026-12-26 | Scope: attraction types agreed. Transport points (airports, stations, ferry terminals) added from OSM as `fact_transport_point`, with business question 6. Tested for Athens, Rhodes and Kiruna. |
 | 2026-12-28 | 1.4: done. `docs/data_dictionary.md` has the entities, keys and field mapping. Attractions get our own ID (`attraction_id` added to the model), named OSM places without a QID are kept, unnamed ones are rejected, and the attraction radius is 10 km. |
 | 2026-12-28 | 1.5: done. Image links and licences checked per source. Wikidata covers about 90% of places that have a QID; author and licence must be looked up on Wikimedia Commons. |
+| 2026-12-28 | 2.1: done. `ingestion/base.py` has `Connector` and `RawResponse`, tested with a dummy connector. Payloads are kept as exact bytes, so the content hash matches what the API sent. |
