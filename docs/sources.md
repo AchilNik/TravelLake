@@ -15,7 +15,7 @@ This is our reading of the terms for a small, non-commercial project, not legal 
 | [Open-Meteo](#open-meteo) | Weather history | No | 600/minute, 5,000/hour, 10,000/day | CC BY 4.0 | Yes |
 | [OpenHolidays](#openholidays) | Public holidays | No | None found | ODbL 1.0 | Yes |
 
-**Every request** needs a User-Agent that names the project and gives a contact. The OpenStreetMap services do not accept library defaults such as `python-requests`, and Wikimedia limits unidentified clients to 10 requests per minute.
+**Every request** needs a User-Agent that names the project and gives a contact; ours links to the GitHub repo. The OpenStreetMap services do not accept library defaults such as `python-requests`, and Wikimedia limits unidentified clients to 10 requests per minute.
 
 **What the licences ask for**
 - **CC0:** nothing.

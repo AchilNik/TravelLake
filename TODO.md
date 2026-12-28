@@ -273,7 +273,7 @@ TravelLake/
 
 - [x] Add a `.gitignore` covering `.env`, `data/`, `__pycache__/`, `.venv/`, Docker volumes, IDE files. *(2026-12-22; also ignores `CLAUDE.md` and `.claude/`)*
 - [x] Create `.env.example` with placeholders: `RESTCOUNTRIES_API_KEY=`, `OPENTRIPMAP_API_KEY=`, `POSTGRES_USER=`, `POSTGRES_PASSWORD=`, `MINIO_ROOT_USER=`, `MINIO_ROOT_PASSWORD=`. *(2026-12-22; also `CONTACT_EMAIL`, `POSTGRES_DB/HOST/PORT`, `MINIO_ENDPOINT`)*
-- [~] Copy it to `.env` locally and fill in real values. **Never commit `.env`.** *(Copied 2026-12-22; Postgres and storage credentials filled in 2026-12-26, with `MINIO_*` renamed to `S3_*`; contact email still to add; API keys in 0.3.)*
+- [x] Copy it to `.env` locally and fill in real values. **Never commit `.env`.** *(Copied 2026-12-22; Postgres and storage credentials filled in 2026-12-26, with `MINIO_*` renamed to `S3_*`; contact email still to add; API keys in 0.3.)* *(2026-12-28: no contact email needed any more, the User-Agent links to the GitHub repo.)*
 - [x] Optional: add a pre-commit hook (e.g. `gitleaks`) that blocks commits containing secrets. *(2026-12-22: gitleaks v8.30.1 in `.pre-commit-config.yaml`, connected by `make install`; other hooks follow in 7.3.)*
 - **Why:** a leaked key in git history is a red flag for reviewers, and hard to undo.
 - **Done when:** `git status` never shows `.env`, and `.env.example` is committed.
@@ -380,9 +380,9 @@ TravelLake/
 
 ### 2.2 🔴 Robust HTTP client
 
-- [ ] One shared client with: timeouts, **retries with exponential backoff** (on 429/5xx), a **rate limiter** per source, a proper `User-Agent`, and API-key injection from environment variables.
-- [ ] Log request URL (without keys), status, duration, and retry count.
-- [ ] Fail loudly on unexpected statuses. Treat `success: false` bodies, and an Overpass `remark` about an error, as errors too (this is what the REST Countries deprecation looked like).
+- [x] One shared client with: timeouts, **retries with exponential backoff** (on 429/5xx), a **rate limiter** per source, a proper `User-Agent`, and API-key injection from environment variables. *(2026-12-28; key injection left out, because no source needs a key)*
+- [x] Log request URL (without keys), status, duration, and retry count. *(2026-12-28; the URL is logged without any parameters)*
+- [x] Fail loudly on unexpected statuses. Treat `success: false` bodies, and an Overpass `remark` about an error, as errors too (this is what the REST Countries deprecation looked like). *(2026-12-28; each connector gives the client its own `check_body`)*
 - **Done when:** unit tests simulate 429, 500 and timeouts, and the client behaves correctly.
 
 ### 2.3 🔴 Raw writer (bronze storage)
@@ -750,3 +750,4 @@ The project is portfolio-ready when:
 | 2026-12-28 | 1.4: done. `docs/data_dictionary.md` has the entities, keys and field mapping. Attractions get our own ID (`attraction_id` added to the model), named OSM places without a QID are kept, unnamed ones are rejected, and the attraction radius is 10 km. |
 | 2026-12-28 | 1.5: done. Image links and licences checked per source. Wikidata covers about 90% of places that have a QID; author and licence must be looked up on Wikimedia Commons. |
 | 2026-12-28 | 2.1: done. `ingestion/base.py` has `Connector` and `RawResponse`, tested with a dummy connector. Payloads are kept as exact bytes, so the content hash matches what the API sent. |
+| 2026-12-28 | 2.2: done. `ingestion/http_client.py` with timeouts, retries, a rate limit per source and logging. The User-Agent links to the public GitHub repo, so `CONTACT_EMAIL` is removed from `.env.example`. |
